@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23bd3aff180a48cd8b8eed7b85bb00d, type: 3}
+  m_Name: Level01
+  m_EditorClassIdentifier: 
+  width: 16
+  height: 9
+  waypoints:
+  - {x: -1, y: 6}
+  - {x: 3, y: 6}
+  - {x: 3, y: 2}
+  - {x: 7, y: 2}
+  - {x: 7, y: 7}
+  - {x: 11, y: 7}
+  - {x: 11, y: 3}
+  - {x: 15, y: 3}
+  rocks:
+  - {x: 1, y: 1}
+  - {x: 5, y: 8}
+  - {x: 9, y: 0}
+  - {x: 14, y: 7}
+  water:
+  - {x: 0, y: 1}
+  - {x: 0, y: 2}
+  - {x: 13, y: 6}
+  - {x: 14, y: 6}
+  startingGold: 150
+  startingLives: 20
+  waveBonusBase: 20
+  waveBonusPerWave: 5
+  sellRefund: 0.7
+  healthGrowthPerWave: 0.12
+  towers:
+  - {fileID: 11400000, guid: 8c9a2a022de98458aa74f0ae599847fd, type: 2}
+  - {fileID: 11400000, guid: 4fc4e96751b0242b0b3f4be8d2428072, type: 2}
+  waves:
+  - {fileID: 11400000, guid: 6033c33f4d3644aee90050c001cf5712, type: 2}
+  - {fileID: 11400000, guid: 4025c386f99ed4ffab4b19037638ba7a, type: 2}
+  - {fileID: 11400000, guid: 9c7b62273080b4505b982a08af2fe7c0, type: 2}
+  - {fileID: 11400000, guid: a796457588c7f4cbdbd69fbfd20f8afa, type: 2}
+  - {fileID: 11400000, guid: 887143f3b959749a991376d5128f1c36, type: 2}

@@ -1,0 +1,216 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace MonsterAttackTD
+{
+    /// <summary>
+    /// Mouse and keyboard controls: pick a tower, place it, select and sell placed towers,
+    /// plus the Start Wave, speed and pause shortcuts.
+    /// </summary>
+    public class BuildController : MonoBehaviour
+    {
+        static readonly Color HoverOk = new Color(1f, 1f, 1f, 0.35f);
+        static readonly Color HoverBad = new Color(1f, 0.2f, 0.2f, 0.45f);
+        static readonly Color RangeColor = new Color(1f, 1f, 1f, 0.18f);
+
+        /// <summary>The tower type being placed, or null.</summary>
+        public TowerData Placing { get; private set; }
+        /// <summary>The placed tower the player clicked on, or null.</summary>
+        public Tower Selected { get; private set; }
+
+        public event Action SelectionChanged;
+
+        GameManager gm;
+        Camera cam;
+        SpriteRenderer hover;
+        SpriteRenderer range;
+        SpriteRenderer ghost;
+
+        void Start()
+        {
+            gm = GameManager.Instance;
+            cam = Camera.main;
+            var previews = new GameObject("Build Previews").transform;
+            hover = SpriteFactory.Create("Hover", previews, SpriteFactory.Square, HoverOk, SortOrder.Hover, Vector3.zero, 0.96f);
+            range = SpriteFactory.Create("Range", previews, SpriteFactory.Circle, RangeColor, SortOrder.Range, Vector3.zero, 1f);
+            ghost = SpriteFactory.Create("Ghost", previews, SpriteFactory.Circle, Color.white, SortOrder.Tower + 3, Vector3.zero, 0.5f);
+            HidePreviews();
+        }
+
+        void Update()
+        {
+            HandleKeyboard();
+
+            if (gm.IsOver || gm.Paused)
+            {
+                HidePreviews();
+                return;
+            }
+
+            var mouse = Mouse.current;
+            if (mouse == null || cam == null)
+            {
+                ShowSelectedRange();
+                return;
+            }
+
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            Vector3 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
+            world.z = 0f;
+            bool onMap = gm.Map.WorldToCell(world, out Vector2Int cell) && !overUI;
+
+            UpdatePreviews(onMap, cell);
+
+            if (mouse.rightButton.wasPressedThisFrame) ClearSelection();
+
+            if (mouse.leftButton.wasPressedThisFrame && !overUI)
+            {
+                if (Placing != null)
+                {
+                    if (onMap && TryPlace(Placing, cell) != null)
+                    {
+                        // Hold Shift to keep placing the same tower.
+                        bool shift = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+                        if (!shift || !gm.CanAfford(Placing.cost)) SetPlacing(null);
+                    }
+                }
+                else
+                {
+                    SelectTower(onMap ? gm.Map.GetTower(cell) : null);
+                }
+            }
+        }
+
+        void HandleKeyboard()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return;
+
+            for (int i = 0; i < gm.Level.towers.Count && i < 9; i++)
+            {
+                if (kb[Key.Digit1 + i].wasPressedThisFrame || kb[Key.Numpad1 + i].wasPressedThisFrame)
+                    TogglePlacing(gm.Level.towers[i]);
+            }
+            if (kb.escapeKey.wasPressedThisFrame) ClearSelection();
+            if (kb.spaceKey.wasPressedThisFrame) gm.StartWave();
+            if (kb.fKey.wasPressedThisFrame) gm.ToggleFastForward();
+            if (kb.pKey.wasPressedThisFrame) gm.TogglePause();
+        }
+
+        // ---------- Placing ----------
+
+        public void TogglePlacing(TowerData tower)
+        {
+            if (gm.IsOver || gm.Paused) return;
+            SetPlacing(Placing == tower ? null : tower);
+        }
+
+        void SetPlacing(TowerData tower)
+        {
+            if (tower != null && !gm.CanAfford(tower.cost)) tower = null;
+            Placing = tower;
+            if (tower != null) Selected = null;
+            SelectionChanged?.Invoke();
+        }
+
+        /// <summary>Builds a tower on a cell if the tile is free and the player can pay. Returns the tower, or null.</summary>
+        public Tower TryPlace(TowerData data, Vector2Int cell)
+        {
+            if (gm.IsOver || !gm.Map.CanBuild(cell) || !gm.TrySpend(data.cost)) return null;
+            var go = new GameObject(data.displayName);
+            go.transform.position = gm.Map.CellToWorld(cell);
+            var tower = go.AddComponent<Tower>();
+            tower.Init(data, cell, data.cost);
+            gm.Map.SetTower(cell, tower);
+            Effects.Burst(go.transform.position, new Color(1f, 1f, 1f, 0.6f), 1.2f);
+            return tower;
+        }
+
+        // ---------- Selecting and selling ----------
+
+        public void SelectTower(Tower tower)
+        {
+            Selected = tower;
+            Placing = null;
+            SelectionChanged?.Invoke();
+        }
+
+        public void ClearSelection()
+        {
+            Placing = null;
+            Selected = null;
+            SelectionChanged?.Invoke();
+        }
+
+        public int SellValue(Tower t) => Mathf.RoundToInt(t.GoldSpent * gm.Level.sellRefund);
+
+        public void SellSelected()
+        {
+            if (Selected == null || gm.IsOver) return;
+            gm.AddGold(SellValue(Selected));
+            gm.Map.SetTower(Selected.Cell, null);
+            Effects.Burst(Selected.transform.position, new Color(1f, 0.85f, 0.2f, 0.7f), 1f);
+            Destroy(Selected.gameObject);
+            Selected = null;
+            SelectionChanged?.Invoke();
+        }
+
+        // ---------- Previews ----------
+
+        void UpdatePreviews(bool onMap, Vector2Int cell)
+        {
+            if (Placing != null)
+            {
+                if (!onMap)
+                {
+                    HidePreviews();
+                    return;
+                }
+                Vector3 pos = gm.Map.CellToWorld(cell);
+                bool ok = gm.Map.CanBuild(cell) && gm.CanAfford(Placing.cost);
+                hover.enabled = true;
+                hover.transform.position = pos;
+                hover.color = ok ? HoverOk : HoverBad;
+                ShowRange(pos, Placing.range);
+                ghost.enabled = true;
+                ghost.transform.position = pos;
+                var c = Placing.topColor;
+                ghost.color = new Color(c.r, c.g, c.b, 0.6f);
+                return;
+            }
+
+            ghost.enabled = false;
+            if (onMap && (gm.Map.GetTower(cell) != null || gm.Map.CanBuild(cell)))
+            {
+                hover.enabled = true;
+                hover.color = HoverOk;
+                hover.transform.position = gm.Map.CellToWorld(cell);
+            }
+            else hover.enabled = false;
+            ShowSelectedRange();
+        }
+
+        void ShowSelectedRange()
+        {
+            if (Selected != null) ShowRange(Selected.transform.position, Selected.Data.range);
+            else range.enabled = false;
+        }
+
+        void ShowRange(Vector3 pos, float radius)
+        {
+            range.enabled = true;
+            range.transform.position = pos;
+            range.transform.localScale = Vector3.one * radius * 2f;
+        }
+
+        void HidePreviews()
+        {
+            if (hover == null) return;
+            hover.enabled = false;
+            range.enabled = false;
+            ghost.enabled = false;
+        }
+    }
+}
