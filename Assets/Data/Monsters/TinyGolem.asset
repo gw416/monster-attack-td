@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da8c29e677fab48a6bdf240fa9102785, type: 3}
+  m_Name: TinyGolem
+  m_EditorClassIdentifier: 
+  displayName: Tiny Golem
+  description: Breaks off a Little Golem on waves 15 and 20. Small and quick.
+  health: 45
+  speed: 1
+  goldOnKill: 6
+  livesLost: 1
+  isBoss: 0
+  armor: 0
+  flies: 0
+  healPerSecond: 0
+  healRadius: 1.6
+  splitInto: {fileID: 0}
+  look: 4
+  sprite: {fileID: 0}
+  color: {r: 0.62, g: 0.6, b: 0.58, a: 1}
+  size: 0.42

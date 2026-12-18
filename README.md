@@ -14,11 +14,11 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 - **Cannon** – splash damage for groups
 - **Sniper** – very long range, heavy hits, very slow
 - **Trebuchet** – hurls a boulder that rolls in a straight line and hits every monster on its path
-- **Wizard** – pick one of three schools of magic for good (the other two close), then level it up 3 times: **Fire** (big single-target damage), **Lightning** (jumps from monster to nearby monster) and **Water** (every third shot leaves a puddle for 2 seconds that slows monsters walking through it)
+- **Wizard** – pick one of three schools of magic for good (the other two close), then level it up 3 times: **Fire** (big single-target damage; every third shot sets the ground burning, and monsters that cross it burn for 2 seconds), **Lightning** (jumps from monster to nearby monster) and **Water** (every third shot leaves a puddle for 2 seconds that slows monsters walking through it)
 
-**Monsters:** Grunt, Runner (fast), Swarmling (tiny, in big packs), **Brute** (armour: every hit loses 4 damage), **Bat** (flies straight to the city, ignoring the path), **Healer** (mends the monsters around it), a **Golem** mini boss on waves 5, 10, 15 and 20 (tougher each time, costs 6 lives; on wave 10 it breaks into 2 Little Golems when destroyed, and on waves 15 and 20 into 3), and the **Monster King**, who marches on the city alone after wave 20. If he reaches it, the city falls.
+**Monsters:** Grunt, Runner (fast), Swarmling (tiny, in big packs), **Brute** (armour: every hit loses 4 damage), **Bat** (flies straight to the city, ignoring the path), **Healer** (mends the monsters around it), a **Golem** mini boss on waves 5, 10, 15 and 20 (tougher each time, costs 6 lives; on wave 10 it breaks into 2 Little Golems when destroyed, and on waves 15 and 20 into 3, which each break into 2 Tiny Golems), and the **Monster King**, who marches on the city after wave 20 (on Hard he calls Swarmlings to his side). If he reaches it, the city falls.
 
-**Before each game** pick a path (Short = hard, Medium, Long = easy) and a difficulty (Hard: 10 lives and 100 gold, Normal: 15 lives and 150 gold, Easy: 20 lives and 150 gold). During play, 500 gold repairs the city for 5 lives.
+**Before each game** pick a path (Short = hard, Medium, Long = easy) and a difficulty (Hard: 10 lives, 150 gold, monsters toughen 12% a wave instead of 11%, and the King calls Swarmlings; Normal: 15 lives and 150 gold; Easy: 20 lives and 150 gold). During play, 500 gold repairs the city for 5 lives.
 
 ## Tech
 

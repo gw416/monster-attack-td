@@ -13,14 +13,18 @@ MonoBehaviour:
   m_Name: LittleGolem
   m_EditorClassIdentifier: 
   displayName: Little Golem
-  description: Breaks off a Golem on waves 10, 15 and 20. Smaller and quicker, but
-    still tough.
+  description: Breaks off a Golem on waves 10, 15 and 20. On waves 15 and 20 it breaks
+    again, into 2 Tiny Golems.
   health: 120
   speed: 0.75
   goldOnKill: 15
   livesLost: 3
   isBoss: 0
-  splitInto: {fileID: 0}
+  armor: 0
+  flies: 0
+  healPerSecond: 0
+  healRadius: 1.6
+  splitInto: {fileID: 11400000, guid: 7edd4b8074ce94afbacdbdb63d79307b, type: 2}
   look: 4
   sprite: {fileID: 0}
   color: {r: 0.62, g: 0.6, b: 0.56, a: 1}

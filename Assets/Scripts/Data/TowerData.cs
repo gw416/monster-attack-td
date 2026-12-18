@@ -73,6 +73,14 @@ namespace MonsterAttackTD
         [Tooltip("Fire: damage multiplier at level 1, one monster at a time.")]
         [Min(0)] public float fireDamageMultiplier = 2.2f;
         [Min(0)] public float fireDamagePerLevel = 0.6f;
+        [Tooltip("Fire: every Nth shot sets the ground alight where it lands.")]
+        [Min(1)] public int firePatchEvery = 3;
+        [Min(0)] public float firePatchSeconds = 2f;
+        [Min(0)] public float firePatchRadius = 0.8f;
+        [Tooltip("Monsters crossing the fire burn for this many seconds after leaving it.")]
+        [Min(0)] public float fireBurnSeconds = 2f;
+        [Tooltip("Burn damage per second, as a fraction of the Wizard's shot damage.")]
+        [Min(0)] public float fireBurnFraction = 0.25f;
 
         [Tooltip("Lightning: damage multiplier at level 1, for every monster in the chain.")]
         [Min(0)] public float lightningDamageMultiplier = 0.95f;

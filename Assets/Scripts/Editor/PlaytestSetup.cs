@@ -88,6 +88,8 @@ namespace MonsterAttackTD.EditorTools
             ApplyRound5(level);
             ApplyRound6(level);
             ApplyRound7(level);
+            ApplyRound8(level);
+            ApplyRound9(level);
 
             // Save first: creating a new scene unloads unsaved in-memory assets.
             AssetDatabase.SaveAssets();
@@ -363,6 +365,72 @@ namespace MonsterAttackTD.EditorTools
             Add(20, null, B(4));
 
             level.contentVersion = 7;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Round 8: Tiny Golems, the King's Swarmlings on Hard, and Fire Wizard patches.</summary>
+        static void ApplyRound8(LevelData level)
+        {
+            if (level.contentVersion >= 8) return;
+            var tiny = Monster("TinyGolem", m =>
+            {
+                m.displayName = "Tiny Golem"; m.look = MonsterLook.Golem;
+                m.description = "Breaks off a Little Golem on waves 15 and 20. Small and quick.";
+                m.health = 45; m.speed = 1f; m.goldOnKill = 6; m.livesLost = 1;
+                m.color = new Color(0.62f, 0.6f, 0.58f); m.size = 0.42f;
+            });
+            var little = AssetDatabase.LoadAssetAtPath<MonsterData>($"{DataRoot}/Monsters/LittleGolem.asset");
+            if (little != null)
+            {
+                little.splitInto = tiny;
+                little.description = "Breaks off a Golem on waves 10, 15 and 20. On waves 15 and 20 it breaks again, into 2 Tiny Golems.";
+                EditorUtility.SetDirty(little);
+            }
+            var golem = AssetDatabase.LoadAssetAtPath<MonsterData>($"{DataRoot}/Monsters/Golem.asset");
+            if (golem != null)
+            {
+                golem.description = "Mini boss on waves 5, 10, 15 and 20, tougher each time. It breaks into 2 Little Golems on wave 10, and 3 on waves 15 and 20, which break again.";
+                EditorUtility.SetDirty(golem);
+            }
+            var king = AssetDatabase.LoadAssetAtPath<MonsterData>($"{DataRoot}/Monsters/MonsterKing.asset");
+            if (king != null)
+            {
+                king.description = "The final boss. Marches after wave 20, and on Hard calls Swarmlings to his side. If he reaches your city, it falls.";
+                EditorUtility.SetDirty(king);
+            }
+            level.bossSummon = AssetDatabase.LoadAssetAtPath<MonsterData>($"{DataRoot}/Monsters/Swarmling.asset");
+            level.bossSummonCount = 4;
+            level.bossSummonEvery = 8f;
+            foreach (var d in level.difficulties) d.bossSummons = d.name == "Hard";
+
+            var wizard = AssetDatabase.LoadAssetAtPath<TowerData>($"{DataRoot}/Towers/Wizard.asset");
+            if (wizard != null)
+            {
+                wizard.description = "Magic bolts. Pick one school for good: Fire (big hits; every 3rd sets the ground burning), Lightning (chains between monsters) or Water (slowing puddles). Each school levels up 3 times.";
+                EditorUtility.SetDirty(wizard);
+            }
+            level.contentVersion = 8;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Round 9: Hard starts with Normal's gold; its monsters toughen faster instead.</summary>
+        static void ApplyRound9(LevelData level)
+        {
+            if (level.contentVersion >= 9) return;
+            foreach (var d in level.difficulties)
+            {
+                d.healthGrowthPerWave = -1f;
+                if (d.name == "Hard") { d.gold = 150; d.healthGrowthPerWave = 0.12f; }
+            }
+            // A gentler first wave, so two well-placed Archers can hold it on any path.
+            if (level.waves.Count > 0 && level.waves[0].groups.Count > 0)
+            {
+                var first = level.waves[0].groups[0];
+                first.count = 6;
+                first.spacing = 1.2f;
+                EditorUtility.SetDirty(level.waves[0]);
+            }
+            level.contentVersion = 9;
             EditorUtility.SetDirty(level);
         }
 

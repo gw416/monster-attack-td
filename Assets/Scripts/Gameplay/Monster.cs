@@ -44,6 +44,19 @@ namespace MonsterAttackTD
         float slowUntil = -1f;
         SpriteRenderer slowRing;
 
+        float burnDps, burnUntil = -1f;
+        SpriteRenderer burnGlow;
+
+        /// <summary>True while burning (Wizard fire).</summary>
+        public bool IsBurning => Time.time < burnUntil;
+
+        /// <summary>Sets the monster burning for 'dps' damage a second until 'seconds' from now. The hottest burn wins.</summary>
+        public void ApplyBurn(float dps, float seconds)
+        {
+            if (!IsBurning || dps >= burnDps) burnDps = dps;
+            burnUntil = Mathf.Max(burnUntil, Time.time + seconds);
+        }
+
         /// <summary>True while a slow (e.g. Wizard water) is in effect.</summary>
         public bool IsSlowed => Time.time < slowUntil;
         public float CurrentSpeed => Data.speed * (IsSlowed ? 1f - slowAmount : 1f);
@@ -98,6 +111,9 @@ namespace MonsterAttackTD
             slowRing = SpriteFactory.Create("Slowed", transform, SpriteFactory.Circle, new Color(0.35f, 0.7f, 1f, 0.5f), 9,
                 new Vector3(0, -0.3f * data.size), new Vector2(data.size * 1.2f, data.size * 0.45f));
             slowRing.enabled = false;
+            burnGlow = SpriteFactory.Create("Burning", transform, SpriteFactory.SoftCircle, new Color(1f, 0.45f, 0.1f, 0.55f), 9,
+                new Vector3(0, -0.1f * data.size), data.size * 1.3f);
+            burnGlow.enabled = false;
 
             float barWidth = BarWidth;
             var barPos = new Vector3(0, data.size * 0.5f + 0.14f);
@@ -150,6 +166,13 @@ namespace MonsterAttackTD
             visual.Face(dir);
             visual.SetSpeedScale(IsSlowed ? 1f - slowAmount : 1f);
             slowRing.enabled = IsSlowed;
+            burnGlow.enabled = IsBurning;
+            if (IsBurning)
+            {
+                burnGlow.transform.localScale = Vector3.one * Data.size * (1.2f + 0.15f * Mathf.Sin(Time.time * 18f));
+                Burn(burnDps * Time.deltaTime);
+                if (finished) return;
+            }
 
             // Monsters further along draw on top; a monster that was just hit draws above everything.
             bool recentlyHit = Time.time - lastHitTime < HitHighlightTime;
@@ -169,6 +192,12 @@ namespace MonsterAttackTD
         {
             if (finished) return;
             if (Data.armor > 0f) amount = Mathf.Max(amount * 0.25f, amount - Data.armor);
+            TakeDamageRaw(amount);
+        }
+
+        void TakeDamageRaw(float amount)
+        {
+            if (finished) return;
             Health -= amount;
             hitFlash = 0.06f;
             lastHitTime = Time.time;
@@ -180,6 +209,22 @@ namespace MonsterAttackTD
                 Effects.Burst(transform.position, Data.color, Data.size * 1.4f);
                 Sfx.Play(Sound.MonsterDie);
                 Destroy(gameObject);
+                return;
+            }
+            UpdateBar();
+        }
+
+        /// <summary>Fire damage over time: armour doesn't stop it, and it doesn't flash the monster.</summary>
+        void Burn(float amount)
+        {
+            if (finished || amount <= 0f) return;
+            float before = Health;
+            Health -= amount;
+            lastHitTime = Time.time;
+            if (Health <= 0f)
+            {
+                Health = before;
+                TakeDamageRaw(before + 1f);
                 return;
             }
             UpdateBar();

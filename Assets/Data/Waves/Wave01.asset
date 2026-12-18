@@ -15,6 +15,7 @@ MonoBehaviour:
   announcement: 
   groups:
   - monster: {fileID: 11400000, guid: 53fb41350580143ff903611324b7bb0b, type: 2}
-    count: 8
-    spacing: 0.8
+    count: 6
+    spacing: 1.2
     delayBefore: 0
+    splitCount: 0

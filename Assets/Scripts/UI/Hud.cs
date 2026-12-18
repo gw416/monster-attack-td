@@ -608,8 +608,9 @@ namespace MonsterAttackTD
                 "• <b>Repair:</b> 500 gold rebuilds 5 lives of your city (R).\n\n" +
                 "<color=#E2B86A>Archer</color> steady shots.  <color=#9AA0AA>Cannon</color> hits groups.  <color=#7BC67B>Sniper</color> long range, slow, heavy.\n" +
                 "<color=#C8A070>Trebuchet</color> boulders roll through every monster in a line.\n" +
-                "<color=#B08CFF>Wizard</color> pick one school for good: Fire, Lightning (chains) or Water (slowing puddles).\n" +
-                "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10. Watch for armoured Brutes, flying Bats and Healers.\nGolems guard waves 5, 10, 15 and 20, and after wave 20 the <color=#FF6060>Monster King</color> comes.\n\n" +
+                "<color=#B08CFF>Wizard</color> pick one school for good: Fire (burning ground), Lightning (chains) or Water (slowing puddles).\n" +
+                "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10.\n\n" +
+                "<b>Watch out for:</b> Grunts, Runners, Swarmlings, armoured Brutes, flying Bats, Healers, Golems (waves 5, 10, 15 and 20) that break into Little and Tiny Golems, and, after wave 20, the <color=#FF6060>Monster King</color>.\n\n" +
                 "P pauses, F toggles 2x speed, M mutes. See <b>Towers & Monsters</b> for every stat.";
             Place(body.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -240));
 

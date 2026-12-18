@@ -38,7 +38,7 @@ namespace MonsterAttackTD
             // Monsters: up to 5 a row.
             var monsters = GuideMonsters();
             float monstersTop = -122 - towerH - 14;
-            SectionLabel(box, $"MONSTERS   <size=18><color=#FFFFFF88>(health grows {gm.Level.healthGrowthPerWave * 100f:0}% every wave)</color></size>", monstersTop);
+            SectionLabel(box, $"MONSTERS   <size=18><color=#FFFFFF88>(health grows {gm.HealthGrowth * 100f:0}% every wave)</color></size>", monstersTop);
             int perRow = Mathf.Min(5, Mathf.Max(1, monsters.Count));
             int rows = Mathf.CeilToInt(monsters.Count / (float)perRow);
             float monsterW = 1760f / perRow, monsterH = rows > 1 ? 236f : 300f;

@@ -161,7 +161,7 @@ namespace MonsterAttackTD
             Sfx.Play(Sound.WaveStart);
             var wave = level.waves[WaveNumber - 1];
             if (!string.IsNullOrEmpty(wave.announcement)) Announce?.Invoke(wave.announcement);
-            StartCoroutine(SpawnWave(wave, level.HealthMultiplier(WaveNumber)));
+            StartCoroutine(SpawnWave(wave, HealthMultiplier(WaveNumber)));
         }
 
         /// <summary>For tests and debugging: makes the next Start Wave begin wave 'number'.</summary>
@@ -178,11 +178,21 @@ namespace MonsterAttackTD
             State = GameState.Fighting;
             Sfx.Play(Sound.WaveStart);
             // The boss uses the last wave's health scaling.
-            StartCoroutine(SpawnWave(level.bossWave, level.HealthMultiplier(TotalWaves)));
+            StartCoroutine(SpawnWave(level.bossWave, HealthMultiplier(TotalWaves)));
         }
+
+        /// <summary>Monster health growth on the chosen difficulty.</summary>
+        public float HealthGrowth => Difficulty.healthGrowthPerWave >= 0f ? Difficulty.healthGrowthPerWave : level.healthGrowthPerWave;
+        public float HealthMultiplier(int waveNumber) => level.HealthMultiplier(waveNumber, HealthGrowth);
+
+        /// <summary>For tests: send the final boss now.</summary>
+        public void StartBossWaveForTest() => StartBossWave();
+
+        float summonTimer;
 
         void Update()
         {
+            if (IsBossWave && !Paused && !IsOver) BossSummons();
             if (!BossIncoming || Paused || IsOver) return;
             BossCountdown -= Time.deltaTime;
             if (BossCountdown <= 0f) StartBossWave();
@@ -236,14 +246,34 @@ namespace MonsterAttackTD
         public void SplitMonster(Monster parent)
         {
             int n = parent.SplitCount;
+            // A big split (3, on waves 15 and 20) makes pieces that split again, into 2 each.
+            int childSplits = n >= 3 && parent.Data.splitInto.splitInto != null ? 2 : 0;
             for (int i = 0; i < n; i++)
             {
                 float offset = (i - (n - 1) * 0.5f) * 0.45f;
-                SpawnAt(parent.Data.splitInto, parent.HealthMultiplier, Mathf.Max(0f, parent.Distance + offset));
+                SpawnAt(parent.Data.splitInto, parent.HealthMultiplier, Mathf.Max(0f, parent.Distance + offset)).SplitCount = childSplits;
             }
             string count = n == 2 ? "two" : n == 3 ? "three" : n.ToString();
             Announce?.Invoke($"The {parent.Data.displayName} breaks into {count}!");
             Sfx.Play(Sound.Explosion);
+        }
+
+        /// <summary>On Hard, the Monster King calls Swarmlings to his side every few seconds.</summary>
+        void BossSummons()
+        {
+            if (!Difficulty.bossSummons || level.bossSummon == null) return;
+            Monster king = null;
+            foreach (var m in Monster.Active)
+                if (m != null && m.IsAlive && m.Data.isBoss) { king = m; break; }
+            if (king == null) return;
+            summonTimer += Time.deltaTime;
+            if (summonTimer < level.bossSummonEvery) return;
+            summonTimer = 0f;
+            for (int i = 0; i < level.bossSummonCount; i++)
+                SpawnAt(level.bossSummon, HealthMultiplier(TotalWaves), Mathf.Max(0f, king.Distance - 0.4f - i * 0.25f));
+            Effects.Burst(king.transform.position, new Color(0.6f, 1f, 0.5f), 1.6f);
+            Announce?.Invoke("The Monster King calls his Swarmlings!");
+            Sfx.Play(Sound.WaveStart);
         }
 
         public void OnMonsterKilled(Monster m)

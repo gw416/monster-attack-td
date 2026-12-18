@@ -15,7 +15,9 @@ MonoBehaviour:
   displayName: Wizard
   role: 'Magic: pick Fire, Lightning or Water and level it up'
   unlockWave: 10
-  description: 'Magic bolts. Pick one school for good: Fire (big single hits), Lightning (chains between monsters) or Water (slowing puddles). Each school levels up 3 times.'
+  description: 'Magic bolts. Pick one school for good: Fire (big hits; every 3rd
+    sets the ground burning), Lightning (chains between monsters) or Water (slowing
+    puddles). Each school levels up 3 times.'
   cost: 250
   damage: 18
   range: 3
@@ -38,6 +40,11 @@ MonoBehaviour:
   elementCostStep: 50
   fireDamageMultiplier: 2.2
   fireDamagePerLevel: 0.6
+  firePatchEvery: 3
+  firePatchSeconds: 2
+  firePatchRadius: 0.8
+  fireBurnSeconds: 2
+  fireBurnFraction: 0.25
   lightningDamageMultiplier: 0.95
   lightningDamagePerLevel: 0.2375
   lightningChainRange: 1.6

@@ -54,7 +54,7 @@ namespace MonsterAttackTD.Tests
             yield return null;
             Assert.IsTrue(hud.GuideOpen);
             int cards = GameObject.Find("Towers and Monsters").GetComponentsInChildren<UnityEngine.UI.RawImage>().Length;
-            Assert.AreEqual(gm.Level.towers.Count + 9, cards, "One portrait for each tower and each of the 9 monsters");
+            Assert.AreEqual(gm.Level.towers.Count + 10, cards, "One portrait for each tower and each of the 10 monsters");
             TakeScreenshot("playtest-guide.png");
             hud.CloseGuide();
             Assert.IsFalse(hud.GuideOpen);
@@ -242,8 +242,8 @@ namespace MonsterAttackTD.Tests
                             spot++;
                             continue;
                         }
-                        // Save up for the next tower until there are a few towers down.
-                        if (Towers.Count < 6) return;
+                        // Save up for the next tower until there are enough towers for this point in the game.
+                        if (Towers.Count < 5 + gm.WaveNumber / 2) return;
                     }
                     if (!UpgradeCheapest()) return;
                 }

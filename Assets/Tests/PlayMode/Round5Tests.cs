@@ -117,5 +117,69 @@ namespace MonsterAttackTD.Tests
             PlaythroughTests.TakeScreenshot("playtest-monsters.png");
             Time.timeScale = 1f;
         }
+    
+        [UnityTest]
+        public IEnumerator Wizard_FireBurnsTheGroundEveryThirdShot()
+        {
+            gm.AddGold(10000);
+            gm.SkipToWave(10);
+            var wizardData = gm.Level.towers.First(t => t.hasElements);
+            var spot = PlaythroughTests.BestBuildSpots(gm)[0];
+            var wizard = gm.Build.TryPlace(wizardData, spot);
+            gm.Build.SelectTower(wizard);
+            gm.Build.UpgradeSelectedElement(MagicElement.Fire);
+            gm.Build.ClearSelection();
+            Assert.AreEqual(MagicElement.Fire, wizard.Element);
+
+            // A tough monster in range: after 3 shots a fire patch appears.
+            var golem = Named("Golem");
+            float dist = 0f;
+            var path = gm.Map.PathPoints;
+            Monster target = null;
+            for (float d = 0f; d < 30f; d += 0.25f)
+            {
+                var probe = gm.SpawnAt(golem, 5f, d);
+                if (Vector3.Distance(probe.transform.position, wizard.transform.position) < wizard.Range * 0.6f) { target = probe; dist = d; break; }
+                Object.Destroy(probe.gameObject);
+            }
+            Assert.IsNotNull(target, "Need a path spot in the Wizard's range");
+            float start = Time.time;
+            while (Object.FindObjectsByType<FirePatch>(FindObjectsSortMode.None).Length == 0 && Time.time - start < 6f) yield return null;
+            Assert.Greater(Object.FindObjectsByType<FirePatch>(FindObjectsSortMode.None).Length, 0, "Fire leaves a burning patch");
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(Monster.Active.Any(m => m.IsBurning), "Monsters in the fire burn");
+            PlaythroughTests.TakeScreenshot("playtest-fire.png");
+
+            // A monster that touched the fire keeps burning after it.
+            var walker = gm.SpawnAt(Named("Grunt"), 50f, 0f);   // well away from the fire
+            walker.ApplyBurn(10f, 2f);
+            float hp = walker.Health;
+            yield return new WaitForSeconds(1f);
+            Assert.Less(walker.Health, hp - 5f, "Burning does damage over time");
+            yield return new WaitForSeconds(1.3f);
+            Assert.IsFalse(walker.IsBurning, "The burn wears off after 2 seconds");
+        }
+
+        [UnityTest]
+        public IEnumerator HardMode_KingCallsSwarmlings()
+        {
+            Assert.IsTrue(gm.Level.difficulties.First(d => d.name == "Hard").bossSummons);
+            Assert.IsFalse(gm.Level.difficulties.First(d => d.name == "Normal").bossSummons);
+            gm.StartNewGame(1, 0);   // medium path, Hard
+            yield return null;
+            yield return null;
+            gm = GameManager.Instance;
+            Assert.AreEqual("Hard", gm.Difficulty.name);
+            gm.TestSpeedMultiplier = 4f;
+            gm.ApplyTimeScale();
+            gm.SkipToWave(20);
+            gm.StartBossWaveForTest();
+            float start = Time.realtimeSinceStartup;
+            while (!Monster.Active.Any(m => m.Data.displayName == "Swarmling") && Time.realtimeSinceStartup - start < 15f) yield return null;
+            Assert.IsTrue(Monster.Active.Any(m => m.Data.displayName == "Swarmling"), "On Hard the King calls Swarmlings");
+            PlaythroughTests.TakeScreenshot("playtest-king-swarm.png");
+            GameManager.DifficultyChoice = -1;
+            GameManager.LayoutChoice = -1;
+        }
     }
 }

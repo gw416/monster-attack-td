@@ -72,14 +72,16 @@ namespace MonsterAttackTD.Tests
             yield return null;
             PlaythroughTests.TakeScreenshot("playtest-new-game.png");
 
-            // Short path on Hard: 10 lives, 100 gold (two Archers).
+            // Short path on Hard: 10 lives, Normal's 150 gold, monsters toughen faster.
             hud.StartChosenGame(0, 0);
             yield return null; yield return null;
             var g = GameManager.Instance;
             Assert.IsFalse(g.AtTitle, "Starting a game skips the title");
             Assert.AreEqual("Short path", g.Layout.name);
             Assert.AreEqual(10, g.Lives);
-            Assert.AreEqual(100, g.Gold);
+            Assert.AreEqual(150, g.Gold);
+            Assert.Greater(g.HealthGrowth, g.Level.healthGrowthPerWave, "Hard monsters toughen faster");
+            Assert.AreEqual(g.Level.HealthMultiplier(1), g.HealthMultiplier(1), 0.001f, "Wave 1 is the same as Normal");
             float shortLen = PathLength(g);
             yield return null;
             PlaythroughTests.TakeScreenshot("playtest-short-path.png");
@@ -366,8 +368,16 @@ namespace MonsterAttackTD.Tests
             {
                 Assert.Less(Vector3.Distance(l.transform.position, where), 1.6f, "Little Golems appear where the Golem fell");
                 Assert.AreEqual(golemData.splitInto.health * mult, l.MaxHealth, 0.01f, "They get the wave's health boost");
-                Assert.AreEqual(0, l.SplitCount, "Little Golems don't split again");
+                Assert.AreEqual(2, l.SplitCount, "On wave 15 each Little Golem breaks again, into 2");
             }
+            // Destroy one Little Golem: 2 Tiny Golems appear, and they don't split.
+            var tinyData = golemData.splitInto.splitInto;
+            Assert.IsNotNull(tinyData, "Little Golem needs a Split Into monster");
+            littles[0].TakeDamage(1e9f);
+            yield return null;
+            var tinies = Monster.Active.Where(m => m.Data == tinyData).ToList();
+            Assert.AreEqual(2, tinies.Count);
+            Assert.IsTrue(tinies.All(t => t.SplitCount == 0));
             Assert.GreaterOrEqual(gm.MonstersAlive, aliveBefore + 3 - 1, "The wave counts the Little Golems, so it isn't cleared until they're gone");
 
             yield return new WaitForSeconds(0.6f);

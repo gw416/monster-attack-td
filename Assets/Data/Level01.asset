@@ -39,6 +39,9 @@ MonoBehaviour:
   waveBonusPerWave: 5
   sellRefund: 0.7
   repairCost: 500
+  bossSummon: {fileID: 11400000, guid: 584569d006e2f49b085335374e0c80f4, type: 2}
+  bossSummonCount: 4
+  bossSummonEvery: 8
   repairLives: 5
   healthGrowthPerWave: 0.11
   towers:
@@ -135,15 +138,21 @@ MonoBehaviour:
   difficulties:
   - name: Hard
     lives: 10
-    gold: 100
+    gold: 150
+    bossSummons: 1
+    healthGrowthPerWave: 0.12
   - name: Normal
     lives: 15
     gold: 150
+    bossSummons: 0
+    healthGrowthPerWave: -1
   - name: Easy
     lives: 20
     gold: 150
+    bossSummons: 0
+    healthGrowthPerWave: -1
   defaultDifficulty: 1
   bossWave: {fileID: 11400000, guid: a0414598c913845e286334b46cbd9202, type: 2}
   bossWarning: THE MONSTER KING HAS ARRIVED!
   bossCountdown: 12
-  contentVersion: 7
+  contentVersion: 9

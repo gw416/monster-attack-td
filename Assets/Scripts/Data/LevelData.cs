@@ -23,6 +23,10 @@ namespace MonsterAttackTD
         public string name = "Normal";
         [Min(1)] public int lives = 15;
         [Min(0)] public int gold = 150;
+        [Tooltip("The final boss calls monsters (Level's Boss Summon) to his side every few seconds.")]
+        public bool bossSummons;
+        [Tooltip("How much tougher monsters get each wave on this difficulty. Below 0 uses the level's own value.")]
+        public float healthGrowthPerWave = -1f;
     }
 
     /// <summary>A map, its path, its economy and its waves.</summary>
@@ -48,6 +52,10 @@ namespace MonsterAttackTD
         [Range(0, 1)] public float sellRefund = 0.7f;
         [Tooltip("Gold to repair the city, and the lives it gives back (never above the starting lives).")]
         [Min(0)] public int repairCost = 500;
+        [Tooltip("On difficulties with Boss Summons, what the final boss calls, how many, and how often (seconds).")]
+        public MonsterData bossSummon;
+        [Min(1)] public int bossSummonCount = 4;
+        [Min(1)] public float bossSummonEvery = 8f;
         [Min(1)] public int repairLives = 5;
 
         [Header("Difficulty")]
@@ -91,6 +99,7 @@ namespace MonsterAttackTD
         public int contentVersion;
 
         public int WaveBonus(int waveNumber) => waveBonusBase + waveBonusPerWave * waveNumber;
-        public float HealthMultiplier(int waveNumber) => Mathf.Pow(1f + healthGrowthPerWave, Mathf.Max(0, waveNumber - 1));
+        public float HealthMultiplier(int waveNumber) => HealthMultiplier(waveNumber, healthGrowthPerWave);
+        public float HealthMultiplier(int waveNumber, float growth) => Mathf.Pow(1f + growth, Mathf.Max(0, waveNumber - 1));
     }
 }

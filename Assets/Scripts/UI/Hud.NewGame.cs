@@ -94,7 +94,8 @@ namespace MonsterAttackTD
                 var card = ChoiceCard(box, new Vector2(RowX(i, diffs.Count, dw + 30), -646), new Vector2(dw, 150), () => { chosenDifficulty = index; RefreshChoices(); });
                 difficultyCards.Add((card.image, index));
                 var text = Label("Text", card.transform, 32, TextAnchor.MiddleCenter, Color.white);
-                text.text = $"<b>{d.name}</b>\n<size=24><color=#FF8080>♥ {d.lives} lives</color>    <color=#FFD54D>{d.gold} gold</color></size>";
+                string extra = d.healthGrowthPerWave >= 0f && d.healthGrowthPerWave > gm.Level.healthGrowthPerWave ? "\n<size=18><color=#FFFFFFAA>monsters toughen faster</color></size>" : "";
+                text.text = $"<b>{d.name}</b>\n<size=24><color=#FF8080>♥ {d.lives} lives</color>    <color=#FFD54D>{d.gold} gold</color></size>{extra}";
                 Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             }
 

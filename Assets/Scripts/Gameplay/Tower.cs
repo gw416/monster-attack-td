@@ -36,6 +36,7 @@ namespace MonsterAttackTD
 
         TowerVisual visual;
         int waterShots;
+        int fireShots;
         float cooldown;
 
         public void Init(TowerData data, Vector2Int cell, int goldSpent)
@@ -145,6 +146,12 @@ namespace MonsterAttackTD
             }
 
             shot.Init(Data, Damage, origin, target, Element);
+            if (Data.hasElements && Element == MagicElement.Fire && ++fireShots % Mathf.Max(1, Data.firePatchEvery) == 0)
+            {
+                var d = Data;
+                float burn = Damage * d.fireBurnFraction;
+                shot.OnImpact = pos => FirePatch.Create(pos, d.firePatchRadius, d.firePatchSeconds, burn, d.fireBurnSeconds);
+            }
             if (Data.hasElements && Element == MagicElement.Water && ++waterShots % Mathf.Max(1, Data.waterPuddleEvery) == 0)
             {
                 var d = Data;

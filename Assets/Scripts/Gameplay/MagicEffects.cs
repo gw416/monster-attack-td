@@ -133,4 +133,50 @@ namespace MonsterAttackTD
             if (age >= Life) Destroy(gameObject);
         }
     }
+
+    /// <summary>A patch of fire left by a Fire Wizard. Monsters that cross it keep burning for a while after.</summary>
+    public class FirePatch : MonoBehaviour
+    {
+        float radius, life, dps, burnSeconds, age;
+        SpriteRenderer scorch, flames, core;
+
+        public static FirePatch Create(Vector3 position, float radius, float seconds, float dps, float burnSeconds)
+        {
+            var go = new GameObject("Fire Patch");
+            go.transform.position = position;
+            var p = go.AddComponent<FirePatch>();
+            p.radius = radius;
+            p.life = seconds;
+            p.dps = dps;
+            p.burnSeconds = burnSeconds;
+            p.scorch = SpriteFactory.Create("Scorch", go.transform, SpriteFactory.SoftCircle, new Color(0.15f, 0.05f, 0f, 0.5f), SortOrder.Path + 1, Vector3.zero, radius * 2.2f);
+            p.flames = SpriteFactory.Create("Flames", go.transform, SpriteFactory.SoftCircle, new Color(1f, 0.4f, 0.05f, 0.6f), SortOrder.Path + 1, Vector3.zero, radius * 2f);
+            p.core = SpriteFactory.Create("Core", go.transform, SpriteFactory.SoftCircle, new Color(1f, 0.85f, 0.3f, 0.6f), SortOrder.Path + 1, Vector3.zero, radius * 1.1f);
+            Sfx.Play(Sound.FireCast);
+            return p;
+        }
+
+        void Update()
+        {
+            age += Time.deltaTime;
+            if (age >= life)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            float rSq = radius * radius;
+            foreach (var m in Monster.Active)
+                if (m.IsAlive && (m.transform.position - transform.position).sqrMagnitude <= rSq)
+                    m.ApplyBurn(dps, burnSeconds);
+
+            // Flicker, and fade over the last half second.
+            float fade = Mathf.Clamp01((life - age) * 2f);
+            float flicker = 1f + 0.08f * Mathf.Sin(age * 23f) + 0.05f * Mathf.Sin(age * 37f);
+            flames.transform.localScale = Vector3.one * radius * 2f * flicker;
+            core.transform.localScale = Vector3.one * radius * 1.1f * (2f - flicker);
+            flames.color = new Color(1f, 0.4f, 0.05f, 0.6f * fade);
+            core.color = new Color(1f, 0.85f, 0.3f, 0.6f * fade);
+            scorch.color = new Color(0.15f, 0.05f, 0f, 0.5f * fade);
+        }
+    }
 }

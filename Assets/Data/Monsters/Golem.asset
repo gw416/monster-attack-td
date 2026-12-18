@@ -14,12 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Golem
   description: Mini boss on waves 5, 10, 15 and 20, tougher each time. It breaks
-    into 2 Little Golems on wave 10, and 3 on waves 15 and 20.
+    into 2 Little Golems on wave 10, and 3 on waves 15 and 20, which break again.
   health: 500
   speed: 0.5
   goldOnKill: 75
   livesLost: 6
   isBoss: 1
+  armor: 0
+  flies: 0
+  healPerSecond: 0
+  healRadius: 1.6
   splitInto: {fileID: 11400000, guid: 3fbd958de1b2145cb97bfb80a41f0e2c, type: 2}
   look: 4
   sprite: {fileID: 0}
