@@ -9,7 +9,7 @@ namespace MonsterAttackTD
     /// The tile grid: which tiles are path, buildable or blocked, which tower sits where,
     /// and conversion between grid cells and world positions. One tile = one world unit.
     /// </summary>
-    public class MapGrid : MonoBehaviour
+    public partial class MapGrid : MonoBehaviour
     {
         static readonly Color GrassA = new Color32(0x4E, 0x8C, 0x3A, 0xFF);
         static readonly Color GrassB = new Color32(0x56, 0x96, 0x40, 0xFF);
@@ -30,7 +30,7 @@ namespace MonsterAttackTD
         readonly List<Vector3> pathPoints = new List<Vector3>();
         HashSet<Vector2Int> rockCells;
 
-        public void Build(LevelData level)
+        public void Build(LevelData level, MapLayout layout)
         {
             Width = level.width;
             Height = level.height;
@@ -39,17 +39,18 @@ namespace MonsterAttackTD
             // Centre the grid on the world origin.
             origin = new Vector3(-(Width - 1) / 2f, -(Height - 1) / 2f, 0f);
 
-            rockCells = new HashSet<Vector2Int>(level.rocks);
-            foreach (var c in level.rocks) if (InBounds(c)) tiles[c.x, c.y] = TileType.Rock;
-            foreach (var c in level.water) if (InBounds(c)) tiles[c.x, c.y] = TileType.Water;
-            MarkPath(level.waypoints);
+            rockCells = new HashSet<Vector2Int>(layout.rocks);
+            foreach (var c in layout.rocks) if (InBounds(c)) tiles[c.x, c.y] = TileType.Rock;
+            foreach (var c in layout.water) if (InBounds(c)) tiles[c.x, c.y] = TileType.Water;
+            MarkPath(layout.waypoints);
 
             pathPoints.Clear();
-            foreach (var c in level.waypoints) pathPoints.Add(CellToWorld(c));
+            foreach (var c in layout.waypoints) pathPoints.Add(CellToWorld(c));
 
-            DrawEnds(level.waypoints);
+            DrawEnds(layout.waypoints);
+            DrawGround(layout.waypoints);
             DrawTiles();
-            DrawPathArrows(level.waypoints);
+            DrawPathArrows(layout.waypoints);
         }
 
         void MarkPath(List<Vector2Int> waypoints)
@@ -77,25 +78,18 @@ namespace MonsterAttackTD
                 for (int y = 0; y < Height; y++)
                 {
                     var pos = CellToWorld(new Vector2Int(x, y));
-                    var t = tiles[x, y];
-                    Color c = t == TileType.Path ? PathColor
-                        : t == TileType.Water ? WaterColor
-                        : ((x + y) % 2 == 0 ? GrassA : GrassB);
-                    SpriteFactory.Create($"Tile {x},{y}", ground, SpriteFactory.Square, c,
-                        t == TileType.Path ? SortOrder.Path : SortOrder.Ground, pos, 1f);
-                    if (t == TileType.Rock && rockCells.Contains(new Vector2Int(x, y)))
-                    {
-                        SpriteFactory.Create("RockShadow", ground, SpriteFactory.Circle, new Color(0, 0, 0, 0.25f), SortOrder.Decor, pos + new Vector3(0.05f, -0.07f), new Vector2(0.8f, 0.7f));
-                        SpriteFactory.Create("Rock", ground, SpriteFactory.Circle, RockColor, SortOrder.Decor, pos, new Vector2(0.74f, 0.66f));
-                        SpriteFactory.Create("RockSmall", ground, SpriteFactory.Circle, RockColor * 0.85f + new Color(0, 0, 0, 0.15f), SortOrder.Decor, pos + new Vector3(0.24f, -0.2f), 0.34f);
-                        SpriteFactory.Create("RockLight", ground, SpriteFactory.Circle, new Color(1, 1, 1, 0.22f), SortOrder.Decor, pos + new Vector3(-0.12f, 0.12f), new Vector2(0.3f, 0.22f));
-                    }
-                    if (t == TileType.Water)
-                    {
-                        var ripple = new Color(1, 1, 1, 0.18f);
-                        SpriteFactory.Create("Ripple", ground, SpriteFactory.Square, ripple, SortOrder.Decor, pos + new Vector3(-0.15f, 0.18f), new Vector2(0.32f, 0.04f));
-                        SpriteFactory.Create("Ripple", ground, SpriteFactory.Square, ripple, SortOrder.Decor, pos + new Vector3(0.18f, -0.12f), new Vector2(0.26f, 0.04f));
-                    }
+                    if (tiles[x, y] != TileType.Rock || !rockCells.Contains(new Vector2Int(x, y))) continue;
+                    // A cluster of shaded, outlined boulders with a soft shadow.
+                    var rock = new GameObject("Rocks").transform;
+                    rock.SetParent(ground, false);
+                    rock.position = pos;
+                    SpriteFactory.Create("Shadow", ground, SpriteFactory.SoftCircle, new Color(0, 0, 0, 0.35f), SortOrder.Decor, pos + new Vector3(0.08f, -0.12f), new Vector2(1.0f, 0.8f));
+                    SpriteFactory.Create("Rock", rock, SpriteFactory.Circle, RockColor, 1, new Vector3(-0.05f, 0.04f), new Vector2(0.7f, 0.62f));
+                    SpriteFactory.Create("RockSmall", rock, SpriteFactory.Circle, Color.Lerp(RockColor, Color.black, 0.12f), 2, new Vector3(0.24f, -0.2f), 0.36f);
+                    SpriteFactory.Create("RockTiny", rock, SpriteFactory.Circle, Color.Lerp(RockColor, Color.white, 0.1f), 2, new Vector3(-0.3f, -0.24f), 0.2f);
+                    SpriteFactory.Create("Moss", rock, SpriteFactory.Circle, new Color(0.36f, 0.55f, 0.28f), 3, new Vector3(-0.16f, 0.24f), new Vector2(0.3f, 0.12f));
+                    SpriteFactory.Create("Crack", rock, SpriteFactory.Square, Color.Lerp(RockColor, Color.black, 0.4f), 3, new Vector3(0.05f, -0.02f), new Vector2(0.03f, 0.22f)).transform.localRotation = Quaternion.Euler(0, 0, -20f);
+                    ArtPolish.Apply(rock, SortOrder.Decor + 1);
                 }
             }
         }
@@ -128,7 +122,7 @@ namespace MonsterAttackTD
         {
             var arrows = new GameObject("Path Arrows").transform;
             arrows.SetParent(transform, false);
-            var color = new Color(0.45f, 0.32f, 0.15f, 0.35f);
+            var color = new Color(0.4f, 0.27f, 0.12f, 0.28f);
             for (int i = 0; i + 1 < waypoints.Count; i++)
             {
                 Vector3 a = CellToWorld(waypoints[i]), b = CellToWorld(waypoints[i + 1]);

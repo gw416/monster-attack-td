@@ -16,6 +16,8 @@ namespace MonsterAttackTD.Tests
         public IEnumerator LoadScene()
         {
             GameManager.ShowTitleOnLoad = false;
+            GameManager.LayoutChoice = -1;
+            GameManager.DifficultyChoice = -1;
             SceneManager.LoadScene("Main");
             yield return null;
             yield return null;
@@ -51,6 +53,105 @@ namespace MonsterAttackTD.Tests
         }
 
         MonsterData TowerlessMonster(string name) => gm.Level.waves.SelectMany(w => w.groups).Select(g => g.monster).First(m => m.displayName == name);
+
+        [UnityTest]
+        public IEnumerator NewGame_PathAndDifficultyChoices()
+        {
+            Assert.AreEqual(3, gm.Level.layouts.Count);
+            Assert.AreEqual("Medium path", gm.Layout.name, "Medium is the default");
+            Assert.AreEqual("Normal", gm.Difficulty.name);
+            Assert.AreEqual(15, gm.Lives);
+            float medium = PathLength(gm);
+
+            var hud = Object.FindFirstObjectByType<Hud>();
+            GameManager.ShowTitleOnLoad = true;
+            SceneManager.LoadScene("Main");
+            yield return null; yield return null;
+            hud = Object.FindFirstObjectByType<Hud>();
+            hud.OpenNewGame();
+            yield return null;
+            PlaythroughTests.TakeScreenshot("playtest-new-game.png");
+
+            // Short path on Hard: 10 lives, 100 gold (two Archers).
+            hud.StartChosenGame(0, 0);
+            yield return null; yield return null;
+            var g = GameManager.Instance;
+            Assert.IsFalse(g.AtTitle, "Starting a game skips the title");
+            Assert.AreEqual("Short path", g.Layout.name);
+            Assert.AreEqual(10, g.Lives);
+            Assert.AreEqual(100, g.Gold);
+            float shortLen = PathLength(g);
+            yield return null;
+            PlaythroughTests.TakeScreenshot("playtest-short-path.png");
+
+            // Restart keeps the choices.
+            g.Restart();
+            yield return null; yield return null;
+            Assert.AreEqual("Short path", GameManager.Instance.Layout.name);
+
+            // Long path on Easy: 20 lives, 150 gold.
+            GameManager.Instance.StartNewGame(2, 2);
+            yield return null; yield return null;
+            g = GameManager.Instance;
+            Assert.AreEqual(20, g.Lives);
+            Assert.AreEqual(150, g.Gold);
+            float longLen = PathLength(g);
+            yield return null;
+            PlaythroughTests.TakeScreenshot("playtest-long-path.png");
+            Debug.Log($"[Round3] Path lengths: short {shortLen:0}, medium {medium:0}, long {longLen:0}");
+            Assert.Less(shortLen, medium);
+            Assert.Less(medium, longLen);
+            Assert.Greater(PlaythroughTests.BestBuildSpots(g).Count, 10, "Plenty of build spots on the long path");
+            GameManager.LayoutChoice = -1; GameManager.DifficultyChoice = -1;
+        }
+
+        static float PathLength(GameManager g)
+        {
+            float len = 0f;
+            for (int i = 1; i < g.Map.PathPoints.Count; i++) len += Vector3.Distance(g.Map.PathPoints[i - 1], g.Map.PathPoints[i]);
+            return len;
+        }
+
+        [UnityTest]
+        public IEnumerator UpgradePreview_ShowsGreenRangeAndArrows()
+        {
+            var archer = PlaceAt(TowerNamed("Archer"), new Vector2Int(5, 4));
+            gm.Build.SelectTower(archer);
+            var hud = Object.FindFirstObjectByType<Hud>();
+            hud.ForceUpgradePreview = true;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(gm.Build.PreviewUpgrade);
+            var ring = GameObject.Find("Upgrade Range").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(ring.enabled, "Green next-level range shows");
+            Assert.AreEqual(archer.Data.RangeAt(2) * 2f, ring.transform.localScale.x, 0.25f);
+            var info = GameObject.Find("Selected Tower").GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == "Info").text;
+            StringAssert.Contains("▲", info);
+            PlaythroughTests.TakeScreenshot("playtest-upgrade-preview.png");
+            hud.ForceUpgradePreview = false;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(ring.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator RepairCity_500GoldFor5Lives()
+        {
+            Assert.IsFalse(gm.CanRepairCity, "Nothing to repair at full health");
+            // Lose 7 lives, then repair twice: +5, then +2 (never above the starting 15).
+            gm.SkipToWave(1);
+            var grunt = gm.Level.waves[0].groups[0].monster;
+            for (int i = 0; i < 7; i++) gm.OnMonsterReachedCity(new GameObject().AddComponent<Monster>().Also(m => m.Init(grunt, gm.Map.PathPoints, 1f, 0f)));
+            yield return null;
+            Assert.AreEqual(8, gm.Lives);
+            int gold = gm.Gold;
+            gm.RepairCity();
+            Assert.AreEqual(13, gm.Lives);
+            Assert.AreEqual(gold - 500, gm.Gold);
+            gm.RepairCity();
+            Assert.AreEqual(15, gm.Lives, "Repairs stop at the starting lives");
+            Assert.IsFalse(gm.CanRepairCity);
+        }
 
         [UnityTest]
         public IEnumerator Towers_UnlockAtWaves5And10()
@@ -318,5 +419,10 @@ namespace MonsterAttackTD.Tests
             m.transform.position = pos;
             return m;
         }
+    }
+
+    static class TestExtensions
+    {
+        public static T Also<T>(this T obj, System.Action<T> action) { action(obj); return obj; }
     }
 }

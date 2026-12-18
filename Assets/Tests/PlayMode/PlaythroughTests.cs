@@ -21,6 +21,8 @@ namespace MonsterAttackTD.Tests
         public IEnumerator LoadScene()
         {
             GameManager.ShowTitleOnLoad = false;
+            GameManager.LayoutChoice = -1;
+            GameManager.DifficultyChoice = -1;
             SceneManager.LoadScene("Main");
             yield return null;
             yield return null;
@@ -52,7 +54,7 @@ namespace MonsterAttackTD.Tests
             yield return null;
             Assert.IsTrue(hud.GuideOpen);
             int cards = GameObject.Find("Towers and Monsters").GetComponentsInChildren<UnityEngine.UI.RawImage>().Length;
-            Assert.AreEqual(gm.Level.towers.Count + 5, cards, "One portrait for each tower and each of the 5 monsters");
+            Assert.AreEqual(gm.Level.towers.Count + 9, cards, "One portrait for each tower and each of the 9 monsters");
             TakeScreenshot("playtest-guide.png");
             hud.CloseGuide();
             Assert.IsFalse(hud.GuideOpen);
@@ -149,6 +151,7 @@ namespace MonsterAttackTD.Tests
             bool shot3 = false, shotBoss = false, shotWarning = false;
             float start = Time.realtimeSinceStartup;
             int lastWave = 0;
+            float nextSpend = 0f;
 
             while (!gm.IsOver && Time.realtimeSinceStartup - start < TimeoutSeconds)
             {
@@ -162,6 +165,12 @@ namespace MonsterAttackTD.Tests
                         shotWarning = true;
                     }
                     gm.StartWave();
+                }
+                else if (gm.State == GameState.Fighting && Time.time >= nextSpend)
+                {
+                    // Like a player, spend gold mid-wave too.
+                    bot.Spend();
+                    nextSpend = Time.time + 2f;
                 }
                 if (gm.WaveNumber != lastWave)
                 {
@@ -201,7 +210,7 @@ namespace MonsterAttackTD.Tests
             int spot;
             public readonly List<Tower> Towers = new List<Tower>();
             // Indexes into the level's tower list: 0 Archer, 1 Cannon, 2 Sniper, 3 Trebuchet, 4 Wizard.
-            static readonly int[] BuildOrder = { 0, 0, 1, 0, 2, 4, 1, 3, 2, 4, 0, 3, 1, 2, 4, 3 };
+            static readonly int[] BuildOrder = { 0, 0, 1, 0, 1, 3, 2, 4, 1, 3, 2, 4, 0, 3, 1, 2, 4, 3, 1, 0, 3, 2 };
             static readonly MagicElement[] WizardSchools = { MagicElement.Lightning, MagicElement.Fire, MagicElement.Water };
             int wizards;
 
@@ -215,6 +224,8 @@ namespace MonsterAttackTD.Tests
 
             public void Spend()
             {
+                // Repair the city when it's getting low and there's gold to spare.
+                while (gm.Lives <= 6 && gm.CanRepairCity) gm.RepairCity();
                 for (int guard = 0; guard < 100; guard++)
                 {
                     // Next tower in the plan that's unlocked yet (locked ones wait their turn).
@@ -246,7 +257,7 @@ namespace MonsterAttackTD.Tests
                     var school = WizardSchools[Towers.Where(t => t.Data.hasElements).ToList().IndexOf(w) % WizardSchools.Length];
                     if (w.ElementLevel(school) < w.Data.elementMaxLevel && w.ElementLevel(school) <= w.Level / 2)
                     {
-                        if (!gm.CanAfford(w.ElementUpgradeCost(school))) return false;
+                        if (!gm.CanAfford(w.ElementUpgradeCost(school))) continue;
                         gm.Build.SelectTower(w);
                         gm.Build.UpgradeSelectedElement(school);
                         return true;

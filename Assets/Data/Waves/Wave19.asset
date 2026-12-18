@@ -29,3 +29,18 @@ MonoBehaviour:
     spacing: 0.2
     delayBefore: 1
     splitCount: 0
+  - monster: {fileID: 11400000, guid: d91757cd091054f2bb4008f3c0950e8a, type: 2}
+    count: 5
+    spacing: 1.2
+    delayBefore: 1
+    splitCount: 0
+  - monster: {fileID: 11400000, guid: 24233ed8655bb4396ac2d23fb8915144, type: 2}
+    count: 3
+    spacing: 1.5
+    delayBefore: 0.5
+    splitCount: 0
+  - monster: {fileID: 11400000, guid: 6397505dedef84fab956f5bb6b5b0d37, type: 2}
+    count: 8
+    spacing: 0.7
+    delayBefore: 1
+    splitCount: 0

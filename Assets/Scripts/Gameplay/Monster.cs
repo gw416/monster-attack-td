@@ -23,6 +23,11 @@ namespace MonsterAttackTD
         /// <summary>How far along the path this monster has walked, in tiles. Used by tower targeting.</summary>
         public float Distance { get; private set; }
         public bool IsAlive => !finished;
+        /// <summary>Tiles left to the city along this monster's own route (fliers take a shortcut).</summary>
+        public float Remaining => Mathf.Max(0f, routeLength - Distance);
+
+        float routeLength;
+        float healTimer;
 
         IReadOnlyList<Vector3> path;
         int nextPoint = 1;
@@ -60,6 +65,8 @@ namespace MonsterAttackTD
             Data = data;
             path = pathPoints;
             HealthMultiplier = healthMultiplier;
+            routeLength = 0f;
+            for (int i = 1; i < pathPoints.Count; i++) routeLength += Vector3.Distance(pathPoints[i - 1], pathPoints[i]);
             MaxHealth = Health = data.health * healthMultiplier;
             Distance = startOffset;
 
@@ -154,12 +161,14 @@ namespace MonsterAttackTD
                 visual.Flash(hitFlash > 0f);
             }
 
+            if (Data.healPerSecond > 0f) HealPulse();
             if (nextPoint >= path.Count) ReachCity();
         }
 
         public void TakeDamage(float amount)
         {
             if (finished) return;
+            if (Data.armor > 0f) amount = Mathf.Max(amount * 0.25f, amount - Data.armor);
             Health -= amount;
             hitFlash = 0.06f;
             lastHitTime = Time.time;
@@ -173,11 +182,41 @@ namespace MonsterAttackTD
                 Destroy(gameObject);
                 return;
             }
+            UpdateBar();
+        }
+
+        /// <summary>Restores health (Healers), never above the maximum.</summary>
+        public void Heal(float amount)
+        {
+            if (finished || Health >= MaxHealth) return;
+            Health = Mathf.Min(MaxHealth, Health + amount);
+            UpdateBar();
+        }
+
+        void UpdateBar()
+        {
             float t = Mathf.Clamp01(Health / MaxHealth);
             float fullWidth = BarWidth;
             healthFill.localScale = new Vector3(fullWidth * t, healthFill.localScale.y, 1f);
             healthFill.localPosition = new Vector3(-fullWidth * (1f - t) / 2f, healthFill.localPosition.y, 0f);
             healthFill.GetComponent<SpriteRenderer>().color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.3f, 0.9f, 0.3f), t);
+        }
+
+        /// <summary>Healers mend everything around them once a second, with a green ring.</summary>
+        void HealPulse()
+        {
+            healTimer += Time.deltaTime;
+            if (healTimer < 1f) return;
+            healTimer -= 1f;
+            bool healedAny = false;
+            foreach (var m in Active)
+            {
+                if (m == null || !m.IsAlive) continue;
+                if ((m.transform.position - transform.position).sqrMagnitude > Data.healRadius * Data.healRadius) continue;
+                if (m.Health < m.MaxHealth) healedAny = true;
+                m.Heal(MaxHealth * Data.healPerSecond);
+            }
+            HealRing.Create(transform.position, Data.healRadius, healedAny);
         }
 
         void ReachCity()

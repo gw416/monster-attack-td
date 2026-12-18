@@ -16,7 +16,9 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 - **Trebuchet** – hurls a boulder that rolls in a straight line and hits every monster on its path
 - **Wizard** – pick one of three schools of magic for good (the other two close), then level it up 3 times: **Fire** (big single-target damage), **Lightning** (jumps from monster to nearby monster) and **Water** (every third shot leaves a puddle for 2 seconds that slows monsters walking through it)
 
-**Monsters:** Grunt, Runner (fast), a **Golem** mini boss on waves 5, 10, 15 and 20 (tougher each time, costs 6 lives; on wave 10 it breaks into 2 Little Golems when destroyed, and on waves 15 and 20 into 3), and the **Monster King**, who marches on the city alone after wave 20. If he reaches it, the city falls.
+**Monsters:** Grunt, Runner (fast), Swarmling (tiny, in big packs), **Brute** (armour: every hit loses 4 damage), **Bat** (flies straight to the city, ignoring the path), **Healer** (mends the monsters around it), a **Golem** mini boss on waves 5, 10, 15 and 20 (tougher each time, costs 6 lives; on wave 10 it breaks into 2 Little Golems when destroyed, and on waves 15 and 20 into 3), and the **Monster King**, who marches on the city alone after wave 20. If he reaches it, the city falls.
+
+**Before each game** pick a path (Short = hard, Medium, Long = easy) and a difficulty (Hard: 10 lives and 100 gold, Normal: 15 lives and 150 gold, Easy: 20 lives and 150 gold). During play, 500 gold repairs the city for 5 lives.
 
 ## Tech
 
@@ -30,7 +32,7 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 
 ## Status
 
-Playable prototype: one map, five towers with five upgrades each (Sniper and Trebuchet unlock at wave 5, Wizard at wave 10), 20 waves with Golem mini bosses, and a final boss. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
+Playable prototype: one map with three path layouts and three difficulties, five towers with five upgrades each (Sniper and Trebuchet unlock at wave 5, Wizard at wave 10), 20 waves of nine monster types with Golem mini bosses, and a final boss. All art is drawn in code (shaded, outlined shapes and a painted map); any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
 
 ## Getting started
 
@@ -47,12 +49,13 @@ Playable prototype: one map, five towers with five upgrades each (Sniper and Tre
 | Cancel | Right-click | Esc |
 | Select a tower | Click it | |
 | Change its target (First, Last, Strongest) | Target button | T (Shift+T goes back) |
-| Upgrade it (5 upgrades, each +40% damage and a 1-tile-wider range; costs rise each level) | Upgrade button | U |
+| Upgrade it (5 upgrades, each +40% damage and a 1-tile-wider range; costs rise each level). Hover the button to preview the new range and stats | Upgrade button | U |
 | Wizard magic: pick Fire, Lightning or Water, then level it up | Magic panel above the tower bar | |
 | Sell it (70% refund) | Sell button | |
 | Start the next wave (or face the boss early) | Start Wave | Space |
 | Speed 1x / 2x | 1x button | F |
 | Pause menu: resume, Towers & Monsters, restart from wave 1, quit to main menu | Menu button | P |
+| Repair the city: 500 gold for 5 lives | Repair button next to Lives | R |
 | Mute sound | Sound button | M |
 
 ## Project layout

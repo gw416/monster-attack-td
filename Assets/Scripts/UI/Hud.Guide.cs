@@ -31,15 +31,23 @@ namespace MonsterAttackTD
 
             var towers = gm.Level.towers;
             SectionLabel(box, "TOWERS", -92);
-            float towerW = 352f, towerH = 380f;
+            float towerW = 352f, towerH = 330f;
             for (int i = 0; i < towers.Count; i++)
                 TowerCard(box, towers[i], RowX(i, towers.Count, towerW), -122, towerW - 14, towerH, i);
 
+            // Monsters: up to 5 a row.
             var monsters = GuideMonsters();
-            SectionLabel(box, $"MONSTERS   <size=18><color=#FFFFFF88>(health grows {gm.Level.healthGrowthPerWave * 100f:0}% every wave)</color></size>", -122 - towerH - 14);
-            float monsterW = Mathf.Min(440f, 1760f / Mathf.Max(1, monsters.Count)), monsterH = 300f;
+            float monstersTop = -122 - towerH - 14;
+            SectionLabel(box, $"MONSTERS   <size=18><color=#FFFFFF88>(health grows {gm.Level.healthGrowthPerWave * 100f:0}% every wave)</color></size>", monstersTop);
+            int perRow = Mathf.Min(5, Mathf.Max(1, monsters.Count));
+            int rows = Mathf.CeilToInt(monsters.Count / (float)perRow);
+            float monsterW = 1760f / perRow, monsterH = rows > 1 ? 236f : 300f;
             for (int i = 0; i < monsters.Count; i++)
-                MonsterCard(box, monsters[i], RowX(i, monsters.Count, monsterW), -122 - towerH - 44, monsterW - 16, monsterH, towers.Count + i);
+            {
+                int row = i / perRow, col = i % perRow;
+                int inRow = Mathf.Min(perRow, monsters.Count - row * perRow);
+                MonsterCard(box, monsters[i], RowX(col, inRow, monsterW), monstersTop - 30 - row * (monsterH + 10), monsterW - 14, monsterH, towers.Count + i);
+            }
 
             var back = MakeButton("Back", box, "Back  [Esc]", 28, CloseGuide, out _);
             Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(260, 64));
@@ -86,7 +94,7 @@ namespace MonsterAttackTD
             name.text = $"<b>{d.displayName}</b>";
             Place(name.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -14), new Vector2(w - 156, 36));
             var cost = Label("Cost", card, 24, TextAnchor.UpperLeft, GoldColor);
-            cost.text = d.unlockWave > 1 ? $"{d.cost} gold   <size=18><color=#FF9A8A>from wave {d.unlockWave}</color></size>" : $"{d.cost} gold";
+            cost.text = d.unlockWave > 1 ? $"{d.cost} gold  <size=18><color=#FF9A8A>wave {d.unlockWave}+</color></size>" : $"{d.cost} gold";
             Place(cost.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -52), new Vector2(w - 156, 30));
             var stats = Label("Stats", card, 19, TextAnchor.UpperLeft, new Color(1, 1, 1, 0.85f));
             stats.lineSpacing = 1.1f;
@@ -94,9 +102,9 @@ namespace MonsterAttackTD
             stats.text = $"Damage {d.damage:0.#}\nRange {d.range:0.##} → {d.RangeAt(d.maxLevel):0.##}\n{rate}";
             Place(stats.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -84), new Vector2(w - 156, 80));
 
-            var desc = Label("Description", card, 19, TextAnchor.UpperLeft, Color.white);
+            var desc = Label("Description", card, 18, TextAnchor.UpperLeft, Color.white);
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-            desc.lineSpacing = 1.1f;
+            desc.lineSpacing = 1.05f;
             desc.text = string.IsNullOrEmpty(d.description) ? d.role : d.description;
             Place(desc.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -176), new Vector2(-28, -230));
 
@@ -123,17 +131,18 @@ namespace MonsterAttackTD
             }
             Place(name.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -14), new Vector2(w - 156, 36));
 
-            var stats = Label("Stats", card, 19, TextAnchor.UpperLeft, new Color(1, 1, 1, 0.85f));
-            stats.lineSpacing = 1.1f;
-            string lives = d.livesLost >= gm.Level.startingLives ? "<color=#FF7070>Takes all your lives</color>" : $"Costs {d.livesLost} {(d.livesLost == 1 ? "life" : "lives")}";
-            stats.text = $"Health {d.health:0}\nSpeed {d.speed:0.##} tiles/s\n{(d.goldOnKill > 0 ? $"<color=#FFD54D>{d.goldOnKill} gold</color> per kill" : "No gold")}\n{lives}";
-            Place(stats.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -52), new Vector2(w - 156, 100));
+            var stats = Label("Stats", card, 17, TextAnchor.UpperLeft, new Color(1, 1, 1, 0.85f));
+            stats.lineSpacing = 1.05f;
+            string lives = d.livesLost >= 100 ? "<color=#FF7070>Takes all your lives</color>" : $"Costs {d.livesLost} {(d.livesLost == 1 ? "life" : "lives")}";
+            string traits = (d.armor > 0 ? $"  <color=#B8C4D0>Armour {d.armor:0}</color>" : "") + (d.flies ? "  <color=#C8A8FF>Flies</color>" : "") + (d.healPerSecond > 0 ? "  <color=#7CFF8C>Heals</color>" : "");
+            stats.text = $"Health {d.health:0}{traits}\nSpeed {d.speed:0.##} tiles/s\n{(d.goldOnKill > 0 ? $"<color=#FFD54D>{d.goldOnKill} gold</color> per kill" : "No gold")}\n{lives}";
+            Place(stats.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -48), new Vector2(w - 156, 90));
 
-            var desc = Label("Description", card, 19, TextAnchor.UpperLeft, Color.white);
+            var desc = Label("Description", card, 17, TextAnchor.UpperLeft, Color.white);
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-            desc.lineSpacing = 1.1f;
+            desc.lineSpacing = 1.05f;
             desc.text = d.description;
-            Place(desc.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -158), new Vector2(-28, -172));
+            Place(desc.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -142), new Vector2(-24, -150));
         }
 
         RectTransform Card(Transform box, float x, float y, float w, float h)

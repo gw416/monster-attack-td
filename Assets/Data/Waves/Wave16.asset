@@ -24,3 +24,13 @@ MonoBehaviour:
     spacing: 0.3
     delayBefore: 0
     splitCount: 0
+  - monster: {fileID: 11400000, guid: 24233ed8655bb4396ac2d23fb8915144, type: 2}
+    count: 4
+    spacing: 1.5
+    delayBefore: 0.5
+    splitCount: 0
+  - monster: {fileID: 11400000, guid: d91757cd091054f2bb4008f3c0950e8a, type: 2}
+    count: 6
+    spacing: 1.2
+    delayBefore: 1
+    splitCount: 0

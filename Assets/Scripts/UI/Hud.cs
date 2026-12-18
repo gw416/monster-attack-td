@@ -24,6 +24,8 @@ namespace MonsterAttackTD
         Font font;
 
         Text goldText, livesText, waveText, phaseText, toastText;
+        Button repairButton;
+        Text repairLabel;
         Button startWaveButton, fastButton, pauseButton;
         Text fastLabel;
         readonly List<(Button button, Image image, TowerData data)> towerButtons = new List<(Button, Image, TowerData)>();
@@ -34,6 +36,19 @@ namespace MonsterAttackTD
         Button sellButton;
         Button upgradeButton;
         Text upgradeLabel;
+        HoverFlag upgradeHover;
+        readonly Dictionary<MagicElement, HoverFlag> elementHovers = new Dictionary<MagicElement, HoverFlag>();
+
+        MagicElement HoveredElementUpgrade(Tower sel)
+        {
+            if (!sel.Data.hasElements) return MagicElement.None;
+            foreach (var kv in elementHovers)
+                if (kv.Value != null && kv.Value.IsHovered && sel.CanUpgradeElement(kv.Key)) return kv.Key;
+            return MagicElement.None;
+        }
+        /// <summary>For tests and screenshots: show the upgrade preview as if Upgrade were hovered.</summary>
+        public bool ForceUpgradePreview { get; set; }
+        const string Up = "<color=#6CFF6C>▲</color>";
         Button muteButton;
         Text muteLabel;
         GameObject topBar, bottomBar;
@@ -103,7 +118,12 @@ namespace MonsterAttackTD
             if (atTitle)
             {
                 var kb = Keyboard.current;
-                if (!GuideOpen && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) StartGame();
+                if (!GuideOpen && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+                {
+                    if (NewGameOpen) StartChosenGame();
+                    else OpenNewGame();
+                }
+                if (NewGameOpen && kb != null && kb.escapeKey.wasPressedThisFrame) CloseNewGame();
                 selectedPanel.SetActive(false);
                 pauseOverlay.SetActive(false);
                 return;
@@ -113,7 +133,10 @@ namespace MonsterAttackTD
             muteButton.image.color = Sfx.Muted ? new Color(0.45f, 0.2f, 0.2f) : ButtonColor;
 
             goldText.text = $"Gold  {gm.Gold}";
-            livesText.text = $"Lives  {gm.Lives}";
+            livesText.text = $"Lives  {gm.Lives}<size=22><color=#FF8F8F80>/{gm.StartingLives}</color></size>";
+            repairLabel.text = gm.Lives >= gm.StartingLives ? "Repair City  [R]\n<size=16><color=#FFFFFF99>city at full health</color></size>"
+                : $"Repair  +{Mathf.Min(gm.Level.repairLives, gm.StartingLives - gm.Lives)} ♥  [R]\n<size=17><color=#FFD54D>{gm.Level.repairCost} gold</color></size>";
+            repairButton.interactable = gm.CanRepairCity;
             waveText.text = gm.IsBossWave ? "<color=#FF6060>FINAL BOSS</color>" : $"Wave {Mathf.Max(gm.WaveNumber, 0)} of {gm.TotalWaves}";
             phaseText.text = gm.IsBossWave ? "Stop the Monster King!"
                 : gm.BossIncoming ? "The boss is coming..."
@@ -141,7 +164,28 @@ namespace MonsterAttackTD
             selectedPanel.SetActive(sel != null && !gm.IsOver);
             if (sel != null)
             {
-                selectedText.text = $"{sel.Data.displayName}  <color=#FFD54D>Lv {sel.Level}/{sel.Data.maxLevel}</color>\n<size=20>Damage {sel.Damage:0.#}  Range {sel.Range:0.#}  Rate {sel.Data.fireRate:0.##}/s</size>";
+                bool preview = (ForceUpgradePreview || (upgradeHover != null && upgradeHover.IsHovered)) && sel.CanUpgrade;
+                gm.Build.PreviewUpgrade = preview;
+                float elementScale = sel.Damage / Mathf.Max(0.0001f, sel.BaseDamage);
+                var hoveredElement = HoveredElementUpgrade(sel);
+                if (preview)
+                {
+                    float nextDamage = sel.Data.DamageAt(sel.Level + 1) * elementScale;
+                    float nextRange = sel.Data.RangeAt(sel.Level + 1);
+                    selectedText.text = $"{sel.Data.displayName}  <color=#FFD54D>Lv {sel.Level}</color> {Up} <color=#6CFF6C>Lv {sel.Level + 1}</color>\n" +
+                        $"<size=20>Damage {sel.Damage:0.#} {Up}<color=#6CFF6C>{nextDamage:0.#}</color>  Range {sel.Range:0.#} {Up}<color=#6CFF6C>{nextRange:0.#}</color></size>";
+                }
+                else if (hoveredElement != MagicElement.None)
+                {
+                    int lvl = sel.ElementLevel(hoveredElement);
+                    float nextDamage = sel.BaseDamage * sel.Data.ElementDamageMultiplier(hoveredElement, lvl + 1);
+                    string extra = hoveredElement == MagicElement.Lightning ? $"  Chain {sel.Data.LightningChainRangeAt(Mathf.Max(1, lvl)):0.#} {Up}<color=#6CFF6C>{sel.Data.LightningChainRangeAt(lvl + 1):0.#}</color>"
+                        : hoveredElement == MagicElement.Water ? $"  Slow {(lvl > 0 ? sel.Data.WaterSlowAt(lvl) : 0f) * 100f:0}% {Up}<color=#6CFF6C>{sel.Data.WaterSlowAt(lvl + 1) * 100f:0}%</color>" : "";
+                    selectedText.text = $"{sel.Data.displayName}  <color=#FFD54D>{hoveredElement} Lv {lvl}</color> {Up} <color=#6CFF6C>Lv {lvl + 1}</color>\n" +
+                        $"<size=20>Damage {sel.Damage:0.#} {Up}<color=#6CFF6C>{nextDamage:0.#}</color>{extra}</size>";
+                }
+                else
+                    selectedText.text = $"{sel.Data.displayName}  <color=#FFD54D>Lv {sel.Level}/{sel.Data.maxLevel}</color>\n<size=20>Damage {sel.Damage:0.#}  Range {sel.Range:0.#}  Rate {sel.Data.fireRate:0.##}/s</size>";
                 if (sel.CanUpgrade)
                 {
                     float next = sel.Data.DamageAt(sel.Level + 1) * (sel.Damage / Mathf.Max(0.0001f, sel.BaseDamage));
@@ -195,7 +239,11 @@ namespace MonsterAttackTD
             goldText = Label("Gold", bar, 34, TextAnchor.MiddleLeft, GoldColor);
             Place(goldText.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(240, 0));
             livesText = Label("Lives", bar, 34, TextAnchor.MiddleLeft, LivesColor);
-            Place(livesText.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(280, 0), new Vector2(240, 0));
+            Place(livesText.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(250, 0), new Vector2(200, 0));
+            repairButton = MakeButton("Repair", bar, "", 20, () => gm.RepairCity(), out repairLabel);
+            repairButton.image.color = new Color(0.55f, 0.25f, 0.3f);
+            Place(repairButton.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(450, 0), new Vector2(200, 56));
+            repairLabel.lineSpacing = 0.9f;
 
             waveText = Label("Wave", bar, 36, TextAnchor.UpperCenter, Color.white);
             Place(waveText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(500, -14));
@@ -252,6 +300,7 @@ namespace MonsterAttackTD
             Place(target.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-414, 0), new Vector2(190, 72));
 
             upgradeButton = MakeButton("Upgrade", panel, "Upgrade", 26, () => gm.Build.UpgradeSelected(), out upgradeLabel);
+            upgradeHover = upgradeButton.gameObject.AddComponent<HoverFlag>();
             upgradeButton.image.color = new Color(0.25f, 0.45f, 0.65f);
             Place(upgradeButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-212, 0), new Vector2(190, 72));
             targetLabel.lineSpacing = 0.9f;
@@ -361,7 +410,7 @@ namespace MonsterAttackTD
 
             var details = Label("Details", box, 34, TextAnchor.MiddleCenter, Color.white);
             details.text = won
-                ? $"Lives left: {gm.Lives} of {gm.Level.startingLives}\nWaves cleared: {gm.TotalWaves} of {gm.TotalWaves}"
+                ? $"Lives left: {gm.Lives} of {gm.StartingLives}\nWaves cleared: {gm.TotalWaves} of {gm.TotalWaves}\n<size=24><color=#FFFFFFAA>{gm.Difficulty.name}, {gm.Layout.name}</color></size>"
                 : $"You reached wave {gm.WaveNumber} of {gm.TotalWaves}";
             Place(details.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(0, 120));
 
@@ -399,6 +448,7 @@ namespace MonsterAttackTD
                 var use = MakeButton(e + " Use", panel, e.ToString(), 24, () => gm.Build.UseSelectedElement(e), out var useLabel);
                 Place(use.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(150, 66));
                 var up = MakeButton(e + " Upgrade", panel, "", 20, () => gm.Build.UpgradeSelectedElement(e), out var upLabel);
+                elementHovers[e] = up.gameObject.AddComponent<HoverFlag>();
                 up.image.color = new Color(0.25f, 0.45f, 0.65f);
                 Place(up.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 156, 0), new Vector2(110, 66));
                 elementRows.Add((e, use, use.image, useLabel, up, upLabel));
@@ -518,7 +568,7 @@ namespace MonsterAttackTD
             tag.text = "Defend your city from the waves of monsters before it's too late.";
             Place(tag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -5), new Vector2(1400, 40));
 
-            var play = MakeButton("Play", overlay, "PLAY", 44, StartGame, out _);
+            var play = MakeButton("Play", overlay, "PLAY", 44, OpenNewGame, out _);
             play.image.color = new Color(0.2f, 0.6f, 0.3f);
             Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 96));
 
@@ -554,11 +604,12 @@ namespace MonsterAttackTD
                 "• <b>Build:</b> pick a tower in the bottom bar (or press 1 to 5) and click a grass tile.\n" +
                 "• <b>Fight:</b> press <b>Start Wave</b> (Space). Towers fire on their own.\n" +
                 "• <b>Earn:</b> every kill pays gold, and clearing a wave pays a bonus.\n" +
-                "• <b>Improve:</b> click a tower to <b>upgrade</b> it up to 5 times (U), change its <b>target</b> (T), or <b>sell</b> it.\n\n" +
+                "• <b>Improve:</b> click a tower to <b>upgrade</b> it up to 5 times (U; hover to preview), change its <b>target</b> (T), or <b>sell</b> it.\n" +
+                "• <b>Repair:</b> 500 gold rebuilds 5 lives of your city (R).\n\n" +
                 "<color=#E2B86A>Archer</color> steady shots.  <color=#9AA0AA>Cannon</color> hits groups.  <color=#7BC67B>Sniper</color> long range, slow, heavy.\n" +
                 "<color=#C8A070>Trebuchet</color> boulders roll through every monster in a line.\n" +
                 "<color=#B08CFF>Wizard</color> pick one school for good: Fire, Lightning (chains) or Water (slowing puddles).\n" +
-                "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10. Golems guard waves 5, 10, 15 and 20.\nAfter wave 20 the <color=#FF6060>Monster King</color> comes for your city.\n\n" +
+                "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10. Watch for armoured Brutes, flying Bats and Healers.\nGolems guard waves 5, 10, 15 and 20, and after wave 20 the <color=#FF6060>Monster King</color> comes.\n\n" +
                 "P pauses, F toggles 2x speed, M mutes. See <b>Towers & Monsters</b> for every stat.";
             Place(body.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -240));
 

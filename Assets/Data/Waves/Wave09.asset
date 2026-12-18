@@ -12,13 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82611cbafc9a34718b22e9c8847fe0ca, type: 3}
   m_Name: Wave09
   m_EditorClassIdentifier: 
-  announcement: 
+  announcement: Bats fly straight for the city!
   groups:
   - monster: {fileID: 11400000, guid: 53fb41350580143ff903611324b7bb0b, type: 2}
     count: 18
     spacing: 0.5
     delayBefore: 0
+    splitCount: 0
   - monster: {fileID: 11400000, guid: 1c7262c1b71134f6b8a7d599db167288, type: 2}
     count: 12
     spacing: 0.4
     delayBefore: 0
+    splitCount: 0
+  - monster: {fileID: 11400000, guid: 6397505dedef84fab956f5bb6b5b0d37, type: 2}
+    count: 6
+    spacing: 0.7
+    delayBefore: 1
+    splitCount: 0

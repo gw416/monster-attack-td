@@ -105,4 +105,32 @@ namespace MonsterAttackTD
             shine.color = new Color(0.8f, 0.92f, 1f, 0.35f * fade);
         }
     }
+
+    /// <summary>A green ring that grows out from a Healer as it heals.</summary>
+    public class HealRing : MonoBehaviour
+    {
+        SpriteRenderer ring;
+        float radius, age;
+        const float Life = 0.6f;
+
+        public static void Create(Vector3 pos, float radius, bool strong)
+        {
+            var go = new GameObject("Heal Ring");
+            go.transform.position = pos;
+            var h = go.AddComponent<HealRing>();
+            h.radius = radius;
+            h.ring = SpriteFactory.Create("Ring", go.transform, SpriteFactory.Ring, new Color(0.4f, 1f, 0.5f, strong ? 0.7f : 0.35f), SortOrder.Effect, Vector3.zero, 0.2f);
+        }
+
+        void Update()
+        {
+            age += Time.deltaTime;
+            float t = Mathf.Clamp01(age / Life);
+            ring.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, radius * 2f, t);
+            var c = ring.color;
+            c.a = (1f - t) * 0.7f;
+            ring.color = c;
+            if (age >= Life) Destroy(gameObject);
+        }
+    }
 }

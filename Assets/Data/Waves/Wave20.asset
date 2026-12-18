@@ -34,3 +34,8 @@ MonoBehaviour:
     spacing: 1
     delayBefore: 4
     splitCount: 3
+  - monster: {fileID: 11400000, guid: d91757cd091054f2bb4008f3c0950e8a, type: 2}
+    count: 4
+    spacing: 1.2
+    delayBefore: 1
+    splitCount: 0

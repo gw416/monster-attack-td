@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace MonsterAttackTD
@@ -28,7 +29,7 @@ namespace MonsterAttackTD
         {
             var root = transform;
             const int o = SortOrder.Tower;
-            SpriteFactory.Create("Shadow", root, SpriteFactory.Circle, new Color(0, 0, 0, 0.3f), o, new Vector3(0.05f, -0.06f), 0.92f);
+            SpriteFactory.Create("Shadow", root, SpriteFactory.SoftCircle, new Color(0, 0, 0, 0.45f), o, new Vector3(0.07f, -0.09f), 1.08f);
 
             turret = new GameObject("Turret").transform;
             turret.SetParent(root, false);
@@ -51,6 +52,18 @@ namespace MonsterAttackTD
                 case TowerLook.Wizard: BuildWizard(data, root, o); break;
                 default: BuildArcher(data, root, o); break;
             }
+            Polish(root, o);
+        }
+
+        /// <summary>Shades the parts and outlines the base and the turret, each as one shape.</summary>
+        void Polish(Transform root, int o)
+        {
+            var baseGroup = new GameObject("Base").transform;
+            baseGroup.SetParent(root, false);
+            foreach (Transform child in root.Cast<Transform>().ToList())
+                if (child != turret && child != baseGroup && child.name != "Shadow") child.SetParent(baseGroup, false);
+            ArtPolish.Apply(baseGroup, o + 1);
+            ArtPolish.Apply(turret, o + 4);
         }
 
         void BuildArcher(TowerData data, Transform root, int o)

@@ -29,6 +29,12 @@ namespace MonsterAttackTD
         public int Lives { get; private set; }
         /// <summary>The wave in progress, or the last one finished. 0 before the first wave.</summary>
         public int WaveNumber { get; private set; }
+
+        /// <summary>Path and difficulty picked on the title screen; they carry over to Restart (-1 = the level's default).</summary>
+        public static int LayoutChoice = -1, DifficultyChoice = -1;
+        public MapLayout Layout { get; private set; }
+        public DifficultySetting Difficulty { get; private set; }
+        public int StartingLives { get; private set; }
         public int TotalWaves => level.waves.Count;
         public bool Paused { get; private set; }
         public bool FastForward { get; private set; }
@@ -57,11 +63,13 @@ namespace MonsterAttackTD
             Sfx.Ensure();
             AtTitle = ShowTitleOnLoad;
 
-            Gold = level.startingGold;
-            Lives = level.startingLives;
+            Layout = level.LayoutAt(LayoutChoice);
+            Difficulty = level.DifficultyAt(DifficultyChoice);
+            Gold = Difficulty.gold;
+            Lives = StartingLives = Difficulty.lives;
 
             Map = new GameObject("Map").AddComponent<MapGrid>();
-            Map.Build(level);
+            Map.Build(level, Layout);
             Build = gameObject.AddComponent<BuildController>();
             new GameObject("HUD").AddComponent<Hud>();
         }
@@ -83,6 +91,24 @@ namespace MonsterAttackTD
         // ---------- Gold ----------
 
         public bool CanAfford(int cost) => Gold >= cost;
+
+        /// <summary>Repair the city: pay gold for lives, up to the lives you started with.</summary>
+        public bool CanRepairCity => !IsOver && !AtTitle && Lives < StartingLives && CanAfford(level.repairCost);
+
+        public void RepairCity()
+        {
+            if (!CanRepairCity)
+            {
+                Sfx.Play(Sound.Denied);
+                return;
+            }
+            Gold -= level.repairCost;
+            int before = Lives;
+            Lives = Mathf.Min(StartingLives, Lives + level.repairLives);
+            if (Map.City != null) Map.City.Repair();
+            Sfx.Play(Sound.Build);
+            Announce?.Invoke($"City repaired!  +{Lives - before} lives");
+        }
 
         /// <summary>
         /// Towers unlock for the build phase before their wave: a wave-5 tower can be built once wave 4 is cleared.
@@ -187,13 +213,23 @@ namespace MonsterAttackTD
             return SpawnAt(data, healthMultiplier, -0.25f * (indexInGroup % 4));
         }
 
-        Monster SpawnAt(MonsterData data, float healthMultiplier, float distanceAlongPath)
+        public Monster SpawnAt(MonsterData data, float healthMultiplier, float distanceAlongPath)
         {
             var go = new GameObject(data.displayName);
             var monster = go.AddComponent<Monster>();
-            monster.Init(data, Map.PathPoints, healthMultiplier, distanceAlongPath);
+            monster.Init(data, data.flies ? FlightPath : Map.PathPoints, healthMultiplier, distanceAlongPath);
             monstersAlive++;
             return monster;
+        }
+
+        /// <summary>Fliers go straight from the cave to the city.</summary>
+        IReadOnlyList<Vector3> FlightPath
+        {
+            get
+            {
+                var p = Map.PathPoints;
+                return new List<Vector3> { p[0], p[p.Count - 1] };
+            }
         }
 
         /// <summary>A destroyed monster breaks into smaller ones where it fell (the Golem on waves 10 and 15).</summary>
@@ -309,6 +345,14 @@ namespace MonsterAttackTD
         }
 
         /// <summary>Back to the title screen (reloads the scene).</summary>
+        /// <summary>Starts a new game on a chosen path and difficulty (reloads the scene without the title).</summary>
+        public void StartNewGame(int layout, int difficulty)
+        {
+            LayoutChoice = layout;
+            DifficultyChoice = difficulty;
+            Restart();
+        }
+
         public void ReturnToTitle()
         {
             Time.timeScale = 1f;

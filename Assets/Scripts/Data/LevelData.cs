@@ -3,6 +3,28 @@ using UnityEngine;
 
 namespace MonsterAttackTD
 {
+    /// <summary>One path layout the player can pick from the title screen.</summary>
+    [System.Serializable]
+    public class MapLayout
+    {
+        public string name = "Medium path";
+        [Tooltip("Shown under the name, e.g. \"Normal\" or \"Easy\".")]
+        public string hint = "";
+        [Tooltip("Grid cells the monsters walk through, in order. The first may sit off the map (spawn); the last is the city gate.")]
+        public List<Vector2Int> waypoints = new List<Vector2Int>();
+        public List<Vector2Int> rocks = new List<Vector2Int>();
+        public List<Vector2Int> water = new List<Vector2Int>();
+    }
+
+    /// <summary>A difficulty the player can pick: starting lives and gold.</summary>
+    [System.Serializable]
+    public class DifficultySetting
+    {
+        public string name = "Normal";
+        [Min(1)] public int lives = 15;
+        [Min(0)] public int gold = 150;
+    }
+
     /// <summary>A map, its path, its economy and its waves.</summary>
     [CreateAssetMenu(menuName = "Monster Attack TD/Level", fileName = "NewLevel")]
     public class LevelData : ScriptableObject
@@ -24,6 +46,9 @@ namespace MonsterAttackTD
         [Min(0)] public int waveBonusBase = 20;
         [Min(0)] public int waveBonusPerWave = 5;
         [Range(0, 1)] public float sellRefund = 0.7f;
+        [Tooltip("Gold to repair the city, and the lives it gives back (never above the starting lives).")]
+        [Min(0)] public int repairCost = 500;
+        [Min(1)] public int repairLives = 5;
 
         [Header("Difficulty")]
         [Tooltip("Monster health grows by this fraction each wave (0.12 = +12% per wave).")]
@@ -33,6 +58,27 @@ namespace MonsterAttackTD
         [Tooltip("Towers shown in the build bar, in order (keys 1, 2, 3...).")]
         public List<TowerData> towers = new List<TowerData>();
         public List<WaveData> waves = new List<WaveData>();
+
+        [Header("Choices on the title screen")]
+        [Tooltip("Path layouts to choose from. Empty = just the map above.")]
+        public List<MapLayout> layouts = new List<MapLayout>();
+        [Min(0)] public int defaultLayout = 1;
+        [Tooltip("Difficulties to choose from. Empty = the economy above.")]
+        public List<DifficultySetting> difficulties = new List<DifficultySetting>();
+        [Min(0)] public int defaultDifficulty = 1;
+
+        /// <summary>The layout at an index (clamped), or the map fields above when there are no layouts.</summary>
+        public MapLayout LayoutAt(int index)
+        {
+            if (layouts.Count == 0) return new MapLayout { name = "Map", waypoints = waypoints, rocks = rocks, water = water };
+            return layouts[Mathf.Clamp(index < 0 ? defaultLayout : index, 0, layouts.Count - 1)];
+        }
+
+        public DifficultySetting DifficultyAt(int index)
+        {
+            if (difficulties.Count == 0) return new DifficultySetting { name = "Normal", lives = startingLives, gold = startingGold };
+            return difficulties[Mathf.Clamp(index < 0 ? defaultDifficulty : index, 0, difficulties.Count - 1)];
+        }
 
         [Header("Final boss")]
         [Tooltip("Comes after the last wave is cleared. Leave empty for no final boss.")]

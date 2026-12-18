@@ -38,7 +38,9 @@ MonoBehaviour:
   waveBonusBase: 20
   waveBonusPerWave: 5
   sellRefund: 0.7
-  healthGrowthPerWave: 0.12
+  repairCost: 500
+  repairLives: 5
+  healthGrowthPerWave: 0.11
   towers:
   - {fileID: 11400000, guid: 8c9a2a022de98458aa74f0ae599847fd, type: 2}
   - {fileID: 11400000, guid: 4fc4e96751b0242b0b3f4be8d2428072, type: 2}
@@ -66,7 +68,82 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7fc2566de61954877838ead9ca0c6872, type: 2}
   - {fileID: 11400000, guid: 13735f81635364dedb6e64e58a6193db, type: 2}
   - {fileID: 11400000, guid: 319a5ba281c1048f7b29956284f6513a, type: 2}
+  layouts:
+  - name: Short path
+    hint: 'Hard: monsters reach the city fast'
+    waypoints:
+    - {x: -1, y: 4}
+    - {x: 5, y: 4}
+    - {x: 5, y: 6}
+    - {x: 10, y: 6}
+    - {x: 10, y: 3}
+    - {x: 15, y: 3}
+    rocks:
+    - {x: 2, y: 1}
+    - {x: 8, y: 8}
+    - {x: 13, y: 7}
+    - {x: 1, y: 7}
+    water:
+    - {x: 12, y: 0}
+    - {x: 13, y: 0}
+    - {x: 0, y: 8}
+  - name: Medium path
+    hint: 'Normal: the classic map'
+    waypoints:
+    - {x: -1, y: 6}
+    - {x: 3, y: 6}
+    - {x: 3, y: 2}
+    - {x: 7, y: 2}
+    - {x: 7, y: 7}
+    - {x: 11, y: 7}
+    - {x: 11, y: 3}
+    - {x: 15, y: 3}
+    rocks:
+    - {x: 1, y: 1}
+    - {x: 5, y: 8}
+    - {x: 9, y: 0}
+    - {x: 14, y: 7}
+    water:
+    - {x: 0, y: 1}
+    - {x: 0, y: 2}
+    - {x: 13, y: 6}
+    - {x: 14, y: 6}
+  - name: Long path
+    hint: 'Easy: a winding road gives towers more time'
+    waypoints:
+    - {x: -1, y: 7}
+    - {x: 2, y: 7}
+    - {x: 2, y: 1}
+    - {x: 5, y: 1}
+    - {x: 5, y: 7}
+    - {x: 8, y: 7}
+    - {x: 8, y: 1}
+    - {x: 11, y: 1}
+    - {x: 11, y: 7}
+    - {x: 13, y: 7}
+    - {x: 13, y: 4}
+    - {x: 15, y: 4}
+    rocks:
+    - {x: 0, y: 4}
+    - {x: 10, y: 4}
+    - {x: 15, y: 8}
+    water:
+    - {x: 14, y: 0}
+    - {x: 15, y: 0}
+    - {x: 0, y: 0}
+  defaultLayout: 1
+  difficulties:
+  - name: Hard
+    lives: 10
+    gold: 100
+  - name: Normal
+    lives: 15
+    gold: 150
+  - name: Easy
+    lives: 20
+    gold: 150
+  defaultDifficulty: 1
   bossWave: {fileID: 11400000, guid: a0414598c913845e286334b46cbd9202, type: 2}
   bossWarning: THE MONSTER KING HAS ARRIVED!
   bossCountdown: 12
-  contentVersion: 5
+  contentVersion: 7

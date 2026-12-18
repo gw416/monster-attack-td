@@ -26,7 +26,13 @@ namespace MonsterAttackTD
         Camera cam;
         SpriteRenderer hover;
         SpriteRenderer range;
+        SpriteRenderer upgradeRange;
         SpriteRenderer ghost;
+
+        static readonly Color UpgradeRangeColor = new Color(0.35f, 1f, 0.35f, 0.3f);
+
+        /// <summary>Set by the HUD while the mouse is over Upgrade: shows the next level's range in green.</summary>
+        public bool PreviewUpgrade { get; set; }
 
         void Start()
         {
@@ -35,6 +41,7 @@ namespace MonsterAttackTD
             var previews = new GameObject("Build Previews").transform;
             hover = SpriteFactory.Create("Hover", previews, SpriteFactory.Square, HoverOk, SortOrder.Hover, Vector3.zero, 0.96f);
             range = SpriteFactory.Create("Range", previews, SpriteFactory.Circle, RangeColor, SortOrder.Range, Vector3.zero, 1f);
+            upgradeRange = SpriteFactory.Create("Upgrade Range", previews, SpriteFactory.Circle, UpgradeRangeColor, SortOrder.Range - 1, Vector3.zero, 1f);
             ghost = SpriteFactory.Create("Ghost", previews, SpriteFactory.Circle, Color.white, SortOrder.Tower + 3, Vector3.zero, 0.5f);
             HidePreviews();
         }
@@ -107,6 +114,7 @@ namespace MonsterAttackTD
             if (kb.fKey.wasPressedThisFrame) gm.ToggleFastForward();
             if (kb.pKey.wasPressedThisFrame) gm.TogglePause();
             if (kb.mKey.wasPressedThisFrame) Sfx.Muted = !Sfx.Muted;
+            if (kb.rKey.wasPressedThisFrame && !gm.Paused) gm.RepairCity();
         }
 
         // ---------- Placing ----------
@@ -261,6 +269,16 @@ namespace MonsterAttackTD
         {
             if (Selected != null) ShowRange(Selected.transform.position, Selected.Range);
             else range.enabled = false;
+
+            // While Upgrade is hovered, the extra reach the upgrade buys shows as a green band.
+            bool preview = Selected != null && PreviewUpgrade && Selected.CanUpgrade;
+            upgradeRange.enabled = preview;
+            if (preview)
+            {
+                float pulse = 1f + 0.03f * Mathf.Sin(Time.unscaledTime * 6f);
+                upgradeRange.transform.position = Selected.transform.position;
+                upgradeRange.transform.localScale = Vector3.one * Selected.Data.RangeAt(Selected.Level + 1) * 2f * pulse;
+            }
         }
 
         void ShowRange(Vector3 pos, float radius)
@@ -275,6 +293,7 @@ namespace MonsterAttackTD
             if (hover == null) return;
             hover.enabled = false;
             range.enabled = false;
+            upgradeRange.enabled = false;
             ghost.enabled = false;
         }
     }

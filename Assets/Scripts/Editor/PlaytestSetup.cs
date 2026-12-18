@@ -86,6 +86,8 @@ namespace MonsterAttackTD.EditorTools
             ApplyRound3(level, archer, cannon, grunt, runner);
             ApplyRound4(level);
             ApplyRound5(level);
+            ApplyRound6(level);
+            ApplyRound7(level);
 
             // Save first: creating a new scene unloads unsaved in-memory assets.
             AssetDatabase.SaveAssets();
@@ -120,7 +122,7 @@ namespace MonsterAttackTD.EditorTools
             });
             var wizard = Tower("Wizard", t =>
             {
-                t.displayName = "Wizard"; t.description = "Magic bolts. Pick one school for good: Fire (huge hits on one monster), Lightning (jumps between nearby monsters) or Water (every 3rd shot leaves a slowing puddle). It levels up 3 times."; t.role = "Magic: pick Fire, Lightning or Water and level it up";
+                t.displayName = "Wizard"; t.description = "Magic bolts. Pick one school for good: Fire (big single hits), Lightning (chains between monsters) or Water (slowing puddles). Each school levels up 3 times."; t.role = "Magic: pick Fire, Lightning or Water and level it up";
                 t.look = TowerLook.Wizard; t.hasElements = true;
                 t.cost = 250; t.damage = 18; t.range = 3f; t.fireRate = 1f;
                 t.projectileSpeed = 9; t.projectileSize = 0.16f; t.projectileColor = new Color(0.8f, 0.6f, 1f);
@@ -250,6 +252,117 @@ namespace MonsterAttackTD.EditorTools
             EditorUtility.SetDirty(level.waves[14]);
 
             level.contentVersion = 5;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Round 6: three path layouts (short = hard, medium, long = easy) and three difficulties.</summary>
+        static void ApplyRound6(LevelData level)
+        {
+            if (level.contentVersion >= 6) return;
+            List<Vector2Int> V(params int[] xy)
+            {
+                var list = new List<Vector2Int>();
+                for (int i = 0; i + 1 < xy.Length; i += 2) list.Add(new Vector2Int(xy[i], xy[i + 1]));
+                return list;
+            }
+            level.layouts = new List<MapLayout>
+            {
+                new MapLayout
+                {
+                    name = "Short path", hint = "Hard: monsters reach the city fast",
+                    waypoints = V(-1, 4, 5, 4, 5, 6, 10, 6, 10, 3, 15, 3),
+                    rocks = V(2, 1, 8, 8, 13, 7, 1, 7), water = V(12, 0, 13, 0, 0, 8),
+                },
+                new MapLayout
+                {
+                    name = "Medium path", hint = "Normal: the classic map",
+                    waypoints = new List<Vector2Int>(level.waypoints),
+                    rocks = new List<Vector2Int>(level.rocks), water = new List<Vector2Int>(level.water),
+                },
+                new MapLayout
+                {
+                    name = "Long path", hint = "Easy: a winding road gives towers more time",
+                    waypoints = V(-1, 7, 2, 7, 2, 1, 5, 1, 5, 7, 8, 7, 8, 1, 11, 1, 11, 7, 13, 7, 13, 4, 15, 4),
+                    rocks = V(0, 4, 10, 4, 15, 8), water = V(14, 0, 15, 0, 0, 0),
+                },
+            };
+            level.defaultLayout = 1;
+            level.difficulties = new List<DifficultySetting>
+            {
+                new DifficultySetting { name = "Hard", lives = 10, gold = 100 },
+                new DifficultySetting { name = "Normal", lives = 15, gold = 150 },
+                new DifficultySetting { name = "Easy", lives = 20, gold = 150 },
+            };
+            level.defaultDifficulty = 1;
+            // Normal now has 15 lives: monsters toughen a little slower (11% a wave, was 12%) to make up for it.
+            level.healthGrowthPerWave = 0.11f;
+            var king = AssetDatabase.LoadAssetAtPath<MonsterData>($"{DataRoot}/Monsters/MonsterKing.asset");
+            if (king != null) { king.health = 1650; EditorUtility.SetDirty(king); }
+            level.contentVersion = 6;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Round 7: Swarmlings, Brutes, Bats and Healers join the waves.</summary>
+        static void ApplyRound7(LevelData level)
+        {
+            if (level.contentVersion >= 7) return;
+            var swarm = Monster("Swarmling", m =>
+            {
+                m.displayName = "Swarmling"; m.look = MonsterLook.Swarmling;
+                m.description = "Tiny buzzing beetles that come in big, fast packs. Splash damage sweeps them up.";
+                m.health = 10; m.speed = 1.9f; m.goldOnKill = 2; m.livesLost = 1;
+                m.color = new Color(0.3f, 0.68f, 0.42f); m.size = 0.3f;
+            });
+            var brute = Monster("Brute", m =>
+            {
+                m.displayName = "Brute"; m.look = MonsterLook.Brute;
+                m.description = "A slow ogre in iron armour. Each hit loses 4 damage, so weak, fast shots barely scratch it.";
+                m.health = 120; m.speed = 0.7f; m.goldOnKill = 14; m.livesLost = 2; m.armor = 4f;
+                m.color = new Color(0.55f, 0.62f, 0.36f); m.size = 0.68f;
+            });
+            var bat = Monster("Bat", m =>
+            {
+                m.displayName = "Bat"; m.look = MonsterLook.Bat; m.flies = true;
+                m.description = "Flies straight from the cave to your city, ignoring the path. Guard the middle of the map.";
+                m.health = 35; m.speed = 1.5f; m.goldOnKill = 8; m.livesLost = 1;
+                m.color = new Color(0.4f, 0.28f, 0.5f); m.size = 0.45f;
+            });
+            var healer = Monster("Healer", m =>
+            {
+                m.displayName = "Healer"; m.look = MonsterLook.Healer;
+                m.description = "Every second, heals the monsters around it (and itself) a little. Take it out first!";
+                m.health = 70; m.speed = 0.85f; m.goldOnKill = 12; m.livesLost = 1; m.healPerSecond = 0.12f; m.healRadius = 1.6f;
+                m.color = new Color(0.25f, 0.45f, 0.78f); m.size = 0.5f;
+            });
+
+            void Add(int wave, string announcement, params SpawnGroup[] groups)
+            {
+                if (level.waves.Count < wave) return;
+                var w = level.waves[wave - 1];
+                if (announcement != null) w.announcement = announcement;
+                w.groups.AddRange(groups);
+                EditorUtility.SetDirty(w);
+            }
+            SpawnGroup S(int n, float delay = 1f) => new SpawnGroup { monster = swarm, count = n, spacing = 0.12f, delayBefore = delay };
+            SpawnGroup B(int n, float gap = 1.2f, float delay = 1f) => new SpawnGroup { monster = brute, count = n, spacing = gap, delayBefore = delay };
+            SpawnGroup F(int n, float gap = 0.7f, float delay = 1f) => new SpawnGroup { monster = bat, count = n, spacing = gap, delayBefore = delay };
+            SpawnGroup H(int n, float gap = 1.5f, float delay = 0.5f) => new SpawnGroup { monster = healer, count = n, spacing = gap, delayBefore = delay };
+
+            Add(3, "Swarmlings! Tiny, fast, and lots of them.", S(8));
+            Add(6, null, S(15));
+            Add(7, "Brutes wear armour: weak hits barely scratch them.", B(3));
+            Add(9, "Bats fly straight for the city!", F(6));
+            Add(11, "Healers mend the monsters around them. Take them out first!", B(3), H(1));
+            Add(12, null, F(10));
+            Add(13, null, S(20), H(2));
+            Add(14, null, B(5), F(8));
+            Add(16, null, H(4), B(6));
+            Add(17, null, F(14, 0.5f));
+            Add(18, null, S(30));
+            Add(19, null, B(5), H(3), F(8));
+            Add(20, null, B(4));
+
+            level.contentVersion = 7;
             EditorUtility.SetDirty(level);
         }
 

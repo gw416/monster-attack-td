@@ -115,13 +115,13 @@ namespace MonsterAttackTD
             switch (Targeting)
             {
                 case TargetMode.Last:
-                    return a.Distance < b.Distance;
+                    return a.Remaining > b.Remaining;
                 case TargetMode.Strongest:
-                    // Most health left; on a tie, the one further along.
+                    // Most health left; on a tie, the one closest to the city.
                     if (!Mathf.Approximately(a.Health, b.Health)) return a.Health > b.Health;
-                    return a.Distance > b.Distance;
-                default: // First
-                    return a.Distance > b.Distance;
+                    return a.Remaining < b.Remaining;
+                default: // First: closest to the city
+                    return a.Remaining < b.Remaining;
             }
         }
 

@@ -36,6 +36,7 @@ namespace MonsterAttackTD
             // Glowing eyes in the dark.
             SpriteFactory.Create("Eye", root, SpriteFactory.Circle, new Color(1f, 0.85f, 0.2f), o + 3, new Vector3(0.08f, 0.08f), 0.09f);
             SpriteFactory.Create("Eye", root, SpriteFactory.Circle, new Color(1f, 0.85f, 0.2f), o + 3, new Vector3(0.26f, 0.08f), 0.09f);
+            ArtPolish.Apply(root, o, 0.03f);
         }
 
         void Update()
@@ -74,7 +75,7 @@ namespace MonsterAttackTD
             Color roof = new Color(0.23f, 0.36f, 0.66f);
             Color roofDark = new Color(0.15f, 0.24f, 0.46f);
 
-            SpriteFactory.Create("Shadow", body, SpriteFactory.Square, new Color(0, 0, 0, 0.3f), o, new Vector3(0.08f, -0.08f), 1.4f);
+            SpriteFactory.Create("Shadow", body, SpriteFactory.SoftCircle, new Color(0, 0, 0, 0.45f), o, new Vector3(0.1f, -0.12f), 1.9f);
             SpriteFactory.Create("Walls", body, SpriteFactory.Square, wallDark, o + 1, Vector3.zero, 1.36f);
             SpriteFactory.Create("Courtyard", body, SpriteFactory.Square, wall, o + 1, Vector3.zero, 1.16f);
 
@@ -98,14 +99,31 @@ namespace MonsterAttackTD
             SpriteFactory.Create("Gate", body, SpriteFactory.Square, new Color(0.25f, 0.16f, 0.08f), o + 3, new Vector3(-0.64f, 0), new Vector2(0.16f, 0.42f));
             SpriteFactory.Create("GateArch", body, SpriteFactory.Circle, new Color(0.25f, 0.16f, 0.08f), o + 3, new Vector3(-0.64f, 0.18f), new Vector2(0.16f, 0.2f));
 
-            damage = SpriteFactory.Create("Damage", body, SpriteFactory.Square, new Color(1f, 0.1f, 0.1f, 0f), o + 6, Vector3.zero, 1.4f);
+            damage = SpriteFactory.Create("Damage", body, SpriteFactory.RoundedSquare, new Color(1f, 0.1f, 0.1f, 0f), o + 6, Vector3.zero, 1.4f);
+            ArtPolish.Apply(body, o, 0.03f);
         }
 
         /// <summary>Shake and flash red: a monster got into the city.</summary>
-        public void Hit() => hurt = 1f;
+        public void Hit() { hurt = 1f; healed = 0f; }
+
+        float healed;
+
+        /// <summary>A green glow and sparkle when the player repairs the city.</summary>
+        public void Repair()
+        {
+            healed = 1f;
+            hurt = 0f;
+            Effects.Burst(transform.position, new Color(0.4f, 1f, 0.45f), 2.2f);
+        }
 
         void Update()
         {
+            if (healed > 0f)
+            {
+                healed = Mathf.Max(0f, healed - Time.unscaledDeltaTime * 1.2f);
+                damage.color = new Color(0.3f, 1f, 0.4f, 0.45f * healed);
+                return;
+            }
             if (hurt <= 0f) return;
             hurt = Mathf.Max(0f, hurt - Time.unscaledDeltaTime * 2.5f);
             body.localPosition = hurt > 0f ? (Vector3)(Random.insideUnitCircle * 0.06f * hurt) : Vector3.zero;

@@ -15,11 +15,15 @@ MonoBehaviour:
   displayName: Monster King
   description: The final boss. Marches alone after wave 20. If he reaches your city,
     it falls, however many lives you have left.
-  health: 1400
+  health: 1650
   speed: 0.32
   goldOnKill: 0
   livesLost: 999
   isBoss: 1
+  armor: 0
+  flies: 0
+  healPerSecond: 0
+  healRadius: 1.6
   splitInto: {fileID: 0}
   look: 5
   sprite: {fileID: 0}
