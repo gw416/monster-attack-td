@@ -2,15 +2,17 @@ using UnityEngine;
 
 namespace MonsterAttackTD
 {
-    /// <summary>Finds the monster furthest along the path within range and fires at it.</summary>
+    /// <summary>Picks a monster in range by its targeting mode and fires at it.</summary>
     public class Tower : MonoBehaviour
     {
         public TowerData Data { get; private set; }
         public Vector2Int Cell { get; private set; }
         /// <summary>Gold spent on this tower so far (used for the sell refund).</summary>
         public int GoldSpent { get; private set; }
+        /// <summary>Which monster in range this tower shoots at. Players can change it during play.</summary>
+        public TargetMode Targeting { get; set; }
 
-        Transform barrel;
+        TowerVisual visual;
         float cooldown;
 
         public void Init(TowerData data, Vector2Int cell, int goldSpent)
@@ -18,14 +20,16 @@ namespace MonsterAttackTD
             Data = data;
             Cell = cell;
             GoldSpent = goldSpent;
+            Targeting = data.defaultTargeting;
             name = data.displayName;
+            visual = TowerVisual.Create(transform, data);
+        }
 
-            SpriteFactory.Create("Base", transform, SpriteFactory.Square, data.baseColor, SortOrder.Tower, Vector3.zero, 0.8f);
-            barrel = new GameObject("Barrel").transform;
-            barrel.SetParent(transform, false);
-            SpriteFactory.Create("BarrelShape", barrel, SpriteFactory.Square, data.baseColor * 0.6f + new Color(0, 0, 0, 0.4f),
-                SortOrder.Tower + 1, new Vector3(0.25f, 0f), new Vector2(0.45f, 0.16f));
-            SpriteFactory.Create("Top", transform, SpriteFactory.Circle, data.topColor, SortOrder.Tower + 2, Vector3.zero, 0.5f);
+        /// <summary>Moves to the next targeting mode (First, Last, Strongest, then back to First).</summary>
+        public void CycleTargeting(int step = 1)
+        {
+            int count = System.Enum.GetValues(typeof(TargetMode)).Length;
+            Targeting = (TargetMode)(((int)Targeting + step + count) % count);
         }
 
         void Update()
@@ -34,37 +38,62 @@ namespace MonsterAttackTD
             var target = FindTarget();
             if (target == null) return;
 
-            Vector3 dir = target.transform.position - transform.position;
-            barrel.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            visual.Aim(target.transform.position - transform.position);
 
             if (cooldown > 0f) return;
             Fire(target);
             cooldown = 1f / Data.fireRate;
         }
 
-        Monster FindTarget()
+        public Monster FindTarget()
         {
             Monster best = null;
-            float bestDistance = float.MinValue;
             float rangeSq = Data.range * Data.range;
             Vector3 pos = transform.position;
             foreach (var m in Monster.Active)
             {
                 if (!m.IsAlive) continue;
                 if ((m.transform.position - pos).sqrMagnitude > rangeSq) continue;
-                if (m.Distance > bestDistance)
-                {
-                    bestDistance = m.Distance;
-                    best = m;
-                }
+                if (best == null || IsBetter(m, best)) best = m;
             }
             return best;
+        }
+
+        bool IsBetter(Monster a, Monster b)
+        {
+            switch (Targeting)
+            {
+                case TargetMode.Last:
+                    return a.Distance < b.Distance;
+                case TargetMode.Strongest:
+                    // Most health left; on a tie, the one further along.
+                    if (!Mathf.Approximately(a.Health, b.Health)) return a.Health > b.Health;
+                    return a.Distance > b.Distance;
+                default: // First
+                    return a.Distance > b.Distance;
+            }
         }
 
         void Fire(Monster target)
         {
             var go = new GameObject($"{Data.displayName} shot");
             go.AddComponent<Projectile>().Init(Data, transform.position, target);
+            visual.Recoil();
         }
+    }
+
+    public static class TargetModeNames
+    {
+        public static string Describe(this TargetMode mode)
+        {
+            switch (mode)
+            {
+                case TargetMode.Last: return "Last  (closest to the spawn)";
+                case TargetMode.Strongest: return "Strongest  (most health)";
+                default: return "First  (closest to the city)";
+            }
+        }
+
+        public static string Short(this TargetMode mode) => mode.ToString();
     }
 }

@@ -128,6 +128,7 @@ namespace MonsterAttackTD
             monstersAlive--;
             if (State == GameState.Won || State == GameState.Lost) return;
             Lives = Mathf.Max(0, Lives - m.Data.livesLost);
+            if (Map.City != null) Map.City.Hit();
             if (Lives <= 0) Lose();
             else CheckWaveCleared();
         }

@@ -94,6 +94,7 @@ namespace MonsterAttackTD
                     TogglePlacing(gm.Level.towers[i]);
             }
             if (kb.escapeKey.wasPressedThisFrame) ClearSelection();
+            if (kb.tKey.wasPressedThisFrame) CycleSelectedTargeting(kb.shiftKey.isPressed ? -1 : 1);
             if (kb.spaceKey.wasPressedThisFrame) gm.StartWave();
             if (kb.fKey.wasPressedThisFrame) gm.ToggleFastForward();
             if (kb.pKey.wasPressedThisFrame) gm.TogglePause();
@@ -141,6 +142,14 @@ namespace MonsterAttackTD
         {
             Placing = null;
             Selected = null;
+            SelectionChanged?.Invoke();
+        }
+
+        /// <summary>Changes which monster the selected tower shoots at (First, Last, Strongest).</summary>
+        public void CycleSelectedTargeting(int step)
+        {
+            if (Selected == null || gm.IsOver) return;
+            Selected.CycleTargeting(step);
             SelectionChanged?.Invoke();
         }
 

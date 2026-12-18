@@ -63,7 +63,13 @@ namespace MonsterAttackTD.Tests
 
                 if (!screenshotTaken && gm.WaveNumber == 3 && Monster.Active.Count >= 6)
                 {
+                    // Show the selected-tower panel in the shot.
+                    var shown = Object.FindObjectsByType<Tower>(FindObjectsSortMode.None)[0];
+                    gm.Build.SelectTower(shown);
+                    gm.Build.CycleSelectedTargeting(2);
+                    yield return null;
                     TakeScreenshot("playtest-wave3.png");
+                    gm.Build.ClearSelection();
                     screenshotTaken = true;
                 }
                 yield return null;
@@ -114,6 +120,85 @@ namespace MonsterAttackTD.Tests
             Assert.IsTrue(gm.Map.CanBuild(spot), "Tile should be free again");
         }
 
+        [UnityTest]
+        public IEnumerator TargetingModes_PickTheRightMonster()
+        {
+            var gm = GameManager.Instance;
+            gm.TestSpeedMultiplier = 4f;
+            gm.ApplyTimeScale();
+            // A tower right by the spawn, with no damage, so monsters pile up in range.
+            var data = Object.Instantiate(gm.Level.towers[0]);
+            data.damage = 0f;
+            data.range = 2.5f;
+            var tower = gm.Build.TryPlace(data, BestBuildSpots(gm).OrderBy(c => c.x).First(c => c.y >= 4));
+            Assert.IsNotNull(tower);
+            gm.StartWave();
+
+            float start = Time.realtimeSinceStartup;
+            List<Monster> inRange = null;
+            while (Time.realtimeSinceStartup - start < 60f)
+            {
+                inRange = Monster.Active.Where(m => m.IsAlive &&
+                    (m.transform.position - tower.transform.position).sqrMagnitude <= data.range * data.range).ToList();
+                if (inRange.Count >= 3) break;
+                yield return null;
+            }
+            Assert.GreaterOrEqual(inRange.Count, 3, "Expected several monsters in range");
+            // Damage one monster a bit so Strongest has a clear answer.
+            var hurt = inRange.OrderByDescending(m => m.Distance).First();
+            hurt.TakeDamage(5f);
+
+            gm.SetPaused(true);
+            tower.Targeting = TargetMode.First;
+            Assert.AreSame(inRange.OrderByDescending(m => m.Distance).First(), tower.FindTarget(), "First");
+            tower.Targeting = TargetMode.Last;
+            Assert.AreSame(inRange.OrderBy(m => m.Distance).First(), tower.FindTarget(), "Last");
+            tower.Targeting = TargetMode.Strongest;
+            var strongest = tower.FindTarget();
+            Assert.AreNotSame(hurt, strongest, "Strongest should skip the damaged monster");
+            Assert.AreEqual(inRange.Max(m => m.Health), strongest.Health, 0.001f, "Strongest");
+
+            tower.Targeting = TargetMode.First;
+            tower.CycleTargeting();
+            Assert.AreEqual(TargetMode.Last, tower.Targeting);
+            tower.CycleTargeting();
+            Assert.AreEqual(TargetMode.Strongest, tower.Targeting);
+            tower.CycleTargeting();
+            Assert.AreEqual(TargetMode.First, tower.Targeting);
+            gm.SetPaused(false);
+        }
+
+        [UnityTest]
+        public IEnumerator StackedMonsters_AreSpreadAcrossThePath()
+        {
+            var gm = GameManager.Instance;
+            gm.TestSpeedMultiplier = 4f;
+            gm.ApplyTimeScale();
+            gm.StartWave();
+            float start = Time.realtimeSinceStartup;
+            while (Monster.Active.Count < 6 && Time.realtimeSinceStartup - start < 30f) yield return null;
+            yield return new WaitForSeconds(1f);
+            // Not every monster may sit on the exact centre line of the path.
+            var pts = Monster.Active.Select(m => m.transform.position).ToList();
+            int offCentre = 0;
+            foreach (var p in pts)
+            {
+                float best = float.MaxValue;
+                var path = gm.Map.PathPoints;
+                for (int i = 0; i + 1 < path.Count; i++)
+                    best = Mathf.Min(best, DistanceToSegment(p, path[i], path[i + 1]));
+                if (best > 0.05f) offCentre++;
+            }
+            Assert.Greater(offCentre, pts.Count / 2, "Most monsters should walk off the centre line, so they don't stack");
+        }
+
+        static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            return Vector3.Distance(p, a + ab * t);
+        }
+
         /// <summary>Buildable cells sorted by how many path tiles an Archer there would cover.</summary>
         static List<Vector2Int> BestBuildSpots(GameManager gm)
         {
@@ -143,14 +228,16 @@ namespace MonsterAttackTD.Tests
             var rt = new RenderTexture(w, h, 24);
 
             // Overlay canvases don't render into a camera target, so switch the HUD to camera space for the shot.
+            cam.targetTexture = rt;
             hud.Canvas.renderMode = RenderMode.ScreenSpaceCamera;
             hud.Canvas.worldCamera = cam;
             hud.Canvas.planeDistance = 1f;
             int oldOrder = hud.Canvas.sortingOrder;
             hud.Canvas.sortingOrder = 1000; // draw above the sprites, as the overlay does in game
             Canvas.ForceUpdateCanvases();
+            hud.RefreshWorldLabels();
+            Canvas.ForceUpdateCanvases();
 
-            cam.targetTexture = rt;
             cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace MonsterAttackTD
 {
@@ -9,19 +10,31 @@ namespace MonsterAttackTD
         /// <summary>Every monster on the map, for towers to search.</summary>
         public static readonly List<Monster> Active = new List<Monster>();
 
+        /// <summary>How far from the path's centre line monsters may walk, in tiles.</summary>
+        const float MaxLaneOffset = 0.28f;
+        /// <summary>Seconds a monster stays drawn on top after being hit, so its health bar is visible.</summary>
+        const float HitHighlightTime = 0.6f;
+
+        static int spawnCounter;
+
         public MonsterData Data { get; private set; }
         public float Health { get; private set; }
         public float MaxHealth { get; private set; }
-        /// <summary>How far along the path this monster has walked, in tiles. Towers target the highest.</summary>
+        /// <summary>How far along the path this monster has walked, in tiles. Used by tower targeting.</summary>
         public float Distance { get; private set; }
         public bool IsAlive => !finished;
 
         IReadOnlyList<Vector3> path;
         int nextPoint = 1;
         bool finished;
+        Vector3 centre;        // position on the path's centre line
+        float lane;            // sideways offset from the centre line, in tiles
+        Vector3 sideOffset;    // current smoothed sideways offset
         Transform healthFill;
-        SpriteRenderer body;
+        SortingGroup sortingGroup;
+        MonsterVisual visual;
         float hitFlash;
+        float lastHitTime = -100f;
 
         public void Init(MonsterData data, IReadOnlyList<Vector3> pathPoints, float healthMultiplier, float startOffset)
         {
@@ -30,57 +43,78 @@ namespace MonsterAttackTD
             MaxHealth = Health = data.health * healthMultiplier;
             Distance = startOffset;
 
-            // Start a little behind the first waypoint (packs spawn staggered).
-            Vector3 dir = path.Count > 1 ? (path[1] - path[0]).normalized : Vector3.right;
-            transform.position = path[0] + dir * startOffset;
+            // Spread monsters across the path so fast ones don't hide exactly on top of slow ones.
+            // A repeating pattern keeps neighbours apart; a little randomness keeps it natural.
+            float[] lanes = { 0f, 0.7f, -0.7f, 0.35f, -0.35f, 1f, -1f };
+            lane = (lanes[spawnCounter++ % lanes.Length] + Random.Range(-0.15f, 0.15f)) * MaxLaneOffset;
 
-            body = SpriteFactory.Create("Body", transform, SpriteFactory.Circle, data.color, SortOrder.Monster, Vector3.zero, data.size);
-            SpriteFactory.Create("Eye", transform, SpriteFactory.Circle, Color.white, SortOrder.Monster + 1,
-                new Vector3(data.size * 0.18f, data.size * 0.12f), data.size * 0.3f);
+            Vector3 dir = path.Count > 1 ? (path[1] - path[0]).normalized : Vector3.right;
+            centre = path[0] + dir * startOffset;
+            sideOffset = Perpendicular(dir) * lane;
+            transform.position = centre + sideOffset;
+
+            // Draw each monster as one unit, so a monster's health bar is never hidden behind another monster's body.
+            sortingGroup = gameObject.AddComponent<SortingGroup>();
+            sortingGroup.sortingOrder = SortOrder.Monster;
+
+            visual = MonsterVisual.Create(transform, data);
 
             float barWidth = Mathf.Max(0.5f, data.size);
-            var barPos = new Vector3(0, data.size * 0.5f + 0.12f);
-            SpriteFactory.Create("HealthBack", transform, SpriteFactory.Square, new Color(0, 0, 0, 0.6f), SortOrder.HealthBar,
-                barPos, new Vector2(barWidth, 0.08f));
-            var fill = SpriteFactory.Create("HealthFill", transform, SpriteFactory.Square, new Color(0.3f, 0.9f, 0.3f), SortOrder.HealthBar + 1,
-                barPos, new Vector2(barWidth, 0.08f));
+            var barPos = new Vector3(0, data.size * 0.5f + 0.14f);
+            SpriteFactory.Create("HealthBack", transform, SpriteFactory.Square, new Color(0, 0, 0, 0.7f), 10,
+                barPos, new Vector2(barWidth + 0.04f, 0.11f));
+            var fill = SpriteFactory.Create("HealthFill", transform, SpriteFactory.Square, new Color(0.3f, 0.9f, 0.3f), 11,
+                barPos, new Vector2(barWidth, 0.07f));
             healthFill = fill.transform;
         }
 
         void OnEnable() => Active.Add(this);
         void OnDisable() => Active.Remove(this);
 
+        static Vector3 Perpendicular(Vector3 dir) => new Vector3(-dir.y, dir.x, 0f);
+
         void Update()
         {
             if (finished) return;
 
             float step = Data.speed * Time.deltaTime;
-            Vector3 pos = transform.position;
+            Vector3 dir = Vector3.right;
             while (step > 0f && nextPoint < path.Count)
             {
                 Vector3 target = path[nextPoint];
-                Vector3 to = target - pos;
+                Vector3 to = target - centre;
                 float d = to.magnitude;
+                if (d < 1e-5f) { nextPoint++; continue; }
+                dir = to / d;
                 if (d <= step)
                 {
-                    pos = target;
+                    centre = target;
                     step -= d;
                     Distance += d;
                     nextPoint++;
                 }
                 else
                 {
-                    pos += to / d * step;
+                    centre += dir * step;
                     Distance += step;
                     step = 0f;
                 }
             }
-            transform.position = pos;
+
+            // Ease the sideways offset round corners instead of jumping.
+            Vector3 wanted = Perpendicular(dir) * lane;
+            sideOffset = Vector3.MoveTowards(sideOffset, wanted, Data.speed * 1.5f * Time.deltaTime);
+            transform.position = centre + sideOffset;
+            visual.Face(dir);
+
+            // Monsters further along draw on top; a monster that was just hit draws above everything.
+            bool recentlyHit = Time.time - lastHitTime < HitHighlightTime;
+            sortingGroup.sortingOrder = SortOrder.Monster + (recentlyHit ? 2000 : 0) + Mathf.Clamp(Mathf.RoundToInt(Distance * 20f), 0, 1999);
 
             if (hitFlash > 0f)
             {
                 hitFlash -= Time.deltaTime;
-                body.color = hitFlash > 0f ? Color.white : Data.color;
+                visual.Flash(hitFlash > 0f);
             }
 
             if (nextPoint >= path.Count) ReachCity();
@@ -91,6 +125,7 @@ namespace MonsterAttackTD
             if (finished) return;
             Health -= amount;
             hitFlash = 0.06f;
+            lastHitTime = Time.time;
             if (Health <= 0f)
             {
                 finished = true;
@@ -100,10 +135,10 @@ namespace MonsterAttackTD
                 return;
             }
             float t = Mathf.Clamp01(Health / MaxHealth);
-            var s = healthFill.localScale;
             float fullWidth = Mathf.Max(0.5f, Data.size);
-            healthFill.localScale = new Vector3(fullWidth * t, s.y, 1f);
+            healthFill.localScale = new Vector3(fullWidth * t, healthFill.localScale.y, 1f);
             healthFill.localPosition = new Vector3(-fullWidth * (1f - t) / 2f, healthFill.localPosition.y, 0f);
+            healthFill.GetComponent<SpriteRenderer>().color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.3f, 0.9f, 0.3f), t);
         }
 
         void ReachCity()

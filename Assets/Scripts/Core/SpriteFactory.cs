@@ -11,12 +11,42 @@ namespace MonsterAttackTD
         const int Size = 64;
         static Sprite square;
         static Sprite circle;
+        static Sprite triangle;
 
         /// <summary>Material for every generated sprite. Set by the GameManager from the scene.</summary>
         public static Material Material;
 
         public static Sprite Square => square != null ? square : square = Make(false);
         public static Sprite Circle => circle != null ? circle : circle = Make(true);
+        /// <summary>A triangle pointing right (+x), so rotating it aims it.</summary>
+        public static Sprite Triangle => triangle != null ? triangle : triangle = MakeTriangle();
+
+        static Sprite MakeTriangle()
+        {
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "GeneratedTriangle"
+            };
+            var pixels = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    // Point at the right edge middle; base along the left edge. Soft 1px edge.
+                    float px = x + 0.5f, py = y + 0.5f - Size / 2f;
+                    float halfHeightHere = (Size - px) / 2f;
+                    float a = Mathf.Clamp01(halfHeightHere - Mathf.Abs(py) + 0.5f) * Mathf.Clamp01(px);
+                    pixels[y * Size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), Size);
+            sprite.name = tex.name;
+            return sprite;
+        }
 
         static Sprite Make(bool round)
         {
@@ -56,6 +86,7 @@ namespace MonsterAttackTD
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
             go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+            if (sprite == null) sprite = Square;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.color = color;

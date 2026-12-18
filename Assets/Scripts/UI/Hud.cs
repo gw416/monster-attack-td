@@ -31,6 +31,9 @@ namespace MonsterAttackTD
         Text selectedText;
         Button sellButton;
         Text sellLabel;
+        Text targetLabel;
+        RectTransform spawnLabel, cityLabel;
+        Text cityLabelText;
 
         GameObject pauseOverlay;
         GameObject endOverlay;
@@ -44,6 +47,7 @@ namespace MonsterAttackTD
             BuildTopBar();
             BuildBottomBar();
             BuildSelectedPanel();
+            BuildWorldLabels();
             BuildToast();
             BuildPauseOverlay();
             gm.Announce += ShowToast;
@@ -80,7 +84,11 @@ namespace MonsterAttackTD
             {
                 selectedText.text = $"{sel.Data.displayName}\n<size=20>Damage {sel.Data.damage:0.#}  Range {sel.Data.range:0.#}  Rate {sel.Data.fireRate:0.##}/s</size>";
                 sellLabel.text = $"Sell  +{gm.Build.SellValue(sel)}";
+                targetLabel.text = $"<size=18>TARGET  [T]</size>\n{sel.Targeting}";
             }
+
+            RefreshWorldLabels();
+            cityLabelText.text = $"YOUR CITY  <color=#FF8080>♥ {gm.Lives}</color>";
 
             pauseOverlay.SetActive(gm.Paused);
             if (gm.IsOver && endOverlay == null) BuildEndOverlay();
@@ -161,21 +169,66 @@ namespace MonsterAttackTD
             Place(startWaveButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(340, 76));
 
             var hint = Label("Hint", bar, 18, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
-            hint.text = "Click a placed tower to select or sell it.  Right-click or Esc cancels.  Hold Shift to place several.";
+            hint.text = "Click a placed tower to change its target or sell it.  Right-click or Esc cancels.  Hold Shift to place several.";
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(120, 0), new Vector2(-1240, 0));
         }
 
         void BuildSelectedPanel()
         {
-            var panel = Panel("Selected Tower", transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 112), new Vector2(560, 90), PanelColor);
+            var panel = Panel("Selected Tower", transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 112), new Vector2(760, 96), PanelColor);
             selectedPanel = panel.gameObject;
             selectedText = Label("Info", panel, 28, TextAnchor.MiddleLeft, Color.white);
-            Place(selectedText.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-220, 0));
+            Place(selectedText.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-420, 0));
+
+            // Targeting: click to cycle First -> Last -> Strongest (right-click goes back).
+            var target = MakeButton("Targeting", panel, "", 26, () => gm.Build.CycleSelectedTargeting(1), out targetLabel);
+            Place(target.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-212, 0), new Vector2(190, 72));
+            targetLabel.lineSpacing = 0.9f;
+
             sellButton = MakeButton("Sell", panel, "Sell", 26, () => gm.Build.SellSelected(), out sellLabel);
             sellButton.image.color = new Color(0.6f, 0.25f, 0.2f);
-            Place(sellButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(180, 60));
+            Place(sellButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(186, 72));
             selectedPanel.SetActive(false);
+        }
+
+        /// <summary>Labels that follow the spawn cave and the city on screen.</summary>
+        void BuildWorldLabels()
+        {
+            spawnLabel = Tag("Spawn Label", "MONSTERS", new Color(0.55f, 0.15f, 0.65f, 0.92f), out _);
+            cityLabel = Tag("City Label", "YOUR CITY", new Color(0.15f, 0.25f, 0.55f, 0.92f), out cityLabelText);
+        }
+
+        RectTransform Tag(string name, string text, Color background, out Text label)
+        {
+            var rt = Panel(name, transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(10, 40), background);
+            rt.GetComponent<Image>().raycastTarget = false;
+            rt.SetAsFirstSibling(); // behind the bars and overlays
+            label = Label("Text", rt, 22, TextAnchor.MiddleCenter, Color.white);
+            label.text = text;
+            Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var fitter = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            fitter.padding = new RectOffset(14, 14, 4, 4);
+            fitter.childControlWidth = fitter.childControlHeight = true;
+            rt.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return rt;
+        }
+
+        /// <summary>Moves the MONSTERS and YOUR CITY tags over the cave and the castle.</summary>
+        public void RefreshWorldLabels()
+        {
+            PlaceWorldLabel(spawnLabel, gm.Map.SpawnPosition + new Vector3(0.15f, 1.15f));
+            PlaceWorldLabel(cityLabel, gm.Map.CityPosition + new Vector3(0, 1.05f));
+        }
+
+        void PlaceWorldLabel(RectTransform label, Vector3 world)
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            // Viewport coordinates (0-1) map straight onto the full-screen canvas, whatever the resolution.
+            Vector3 v = cam.WorldToViewportPoint(world);
+            var size = ((RectTransform)transform).rect.size;
+            label.anchoredPosition = new Vector2((v.x - 0.5f) * size.x, (v.y - 0.5f) * size.y);
         }
 
         void BuildToast()

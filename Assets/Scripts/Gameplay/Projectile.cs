@@ -18,8 +18,20 @@ namespace MonsterAttackTD
             target = targetMonster;
             aimPoint = target.transform.position;
             transform.position = start;
-            SpriteFactory.Create("Shape", transform, SpriteFactory.Circle, data.projectileColor, SortOrder.Projectile,
-                Vector3.zero, data.projectileSize);
+            if (data.look == TowerLook.Archer)
+            {
+                // An arrow: shaft plus a small head, pointing along its flight.
+                SpriteFactory.Create("Shaft", transform, SpriteFactory.Square, data.projectileColor, SortOrder.Projectile,
+                    new Vector3(-0.08f, 0), new Vector2(0.3f, 0.035f));
+                SpriteFactory.Create("Head", transform, SpriteFactory.Triangle, new Color(0.75f, 0.78f, 0.82f), SortOrder.Projectile,
+                    new Vector3(0.09f, 0), 0.09f);
+            }
+            else
+            {
+                SpriteFactory.Create("Shape", transform, SpriteFactory.Circle, data.projectileColor, SortOrder.Projectile,
+                    Vector3.zero, data.projectileSize);
+            }
+            Point(aimPoint - start);
         }
 
         void Update()
@@ -35,6 +47,12 @@ namespace MonsterAttackTD
                 return;
             }
             transform.position += to.normalized * step;
+            Point(to);
+        }
+
+        void Point(Vector3 dir)
+        {
+            if (dir.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         }
 
         void Hit()

@@ -22,7 +22,7 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 
 ## Status
 
-First playable prototype: one map, Archer and Cannon towers, Grunt and Runner monsters, five waves. All art is placeholder shapes.
+First playable prototype: one map, Archer and Cannon towers, Grunt and Runner monsters, five waves. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
 
 ## Getting started
 
@@ -37,7 +37,9 @@ First playable prototype: one map, Archer and Cannon towers, Grunt and Runner mo
 | Pick a tower | Click it in the bottom bar | 1, 2 |
 | Place it | Click a grass tile (hold Shift to place several) | |
 | Cancel | Right-click | Esc |
-| Select or sell a tower | Click it, then Sell (70% refund) | |
+| Select a tower | Click it | |
+| Change its target (First, Last, Strongest) | Target button | T (Shift+T goes back) |
+| Sell it (70% refund) | Sell button | |
 | Start the next wave | Start Wave | Space |
 | Speed 1x / 2x | 1x button | F |
 | Pause | Pause button | P |

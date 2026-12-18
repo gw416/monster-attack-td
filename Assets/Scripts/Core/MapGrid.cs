@@ -16,18 +16,19 @@ namespace MonsterAttackTD
         static readonly Color PathColor = new Color32(0xC9, 0xA6, 0x6B, 0xFF);
         static readonly Color RockColor = new Color32(0x7C, 0x7C, 0x80, 0xFF);
         static readonly Color WaterColor = new Color32(0x3A, 0x6E, 0xA5, 0xFF);
-        static readonly Color CityColor = new Color32(0x3B, 0x5B, 0xA9, 0xFF);
-        static readonly Color CityRoof = new Color32(0xE8, 0xE4, 0xD8, 0xFF);
-        static readonly Color SpawnColor = new Color32(0x5A, 0x2A, 0x6A, 0xFF);
 
         public int Width { get; private set; }
         public int Height { get; private set; }
         public IReadOnlyList<Vector3> PathPoints => pathPoints;
+        public CityLandmark City { get; private set; }
+        public Vector3 CityPosition { get; private set; }
+        public Vector3 SpawnPosition { get; private set; }
 
         TileType[,] tiles;
         Tower[,] towers;
         Vector3 origin;
         readonly List<Vector3> pathPoints = new List<Vector3>();
+        HashSet<Vector2Int> rockCells;
 
         public void Build(LevelData level)
         {
@@ -38,6 +39,7 @@ namespace MonsterAttackTD
             // Centre the grid on the world origin.
             origin = new Vector3(-(Width - 1) / 2f, -(Height - 1) / 2f, 0f);
 
+            rockCells = new HashSet<Vector2Int>(level.rocks);
             foreach (var c in level.rocks) if (InBounds(c)) tiles[c.x, c.y] = TileType.Rock;
             foreach (var c in level.water) if (InBounds(c)) tiles[c.x, c.y] = TileType.Water;
             MarkPath(level.waypoints);
@@ -45,8 +47,9 @@ namespace MonsterAttackTD
             pathPoints.Clear();
             foreach (var c in level.waypoints) pathPoints.Add(CellToWorld(c));
 
-            DrawTiles();
             DrawEnds(level.waypoints);
+            DrawTiles();
+            DrawPathArrows(level.waypoints);
         }
 
         void MarkPath(List<Vector2Int> waypoints)
@@ -80,8 +83,19 @@ namespace MonsterAttackTD
                         : ((x + y) % 2 == 0 ? GrassA : GrassB);
                     SpriteFactory.Create($"Tile {x},{y}", ground, SpriteFactory.Square, c,
                         t == TileType.Path ? SortOrder.Path : SortOrder.Ground, pos, 1f);
-                    if (t == TileType.Rock)
-                        SpriteFactory.Create("Rock", ground, SpriteFactory.Circle, RockColor, SortOrder.Decor, pos, 0.75f);
+                    if (t == TileType.Rock && rockCells.Contains(new Vector2Int(x, y)))
+                    {
+                        SpriteFactory.Create("RockShadow", ground, SpriteFactory.Circle, new Color(0, 0, 0, 0.25f), SortOrder.Decor, pos + new Vector3(0.05f, -0.07f), new Vector2(0.8f, 0.7f));
+                        SpriteFactory.Create("Rock", ground, SpriteFactory.Circle, RockColor, SortOrder.Decor, pos, new Vector2(0.74f, 0.66f));
+                        SpriteFactory.Create("RockSmall", ground, SpriteFactory.Circle, RockColor * 0.85f + new Color(0, 0, 0, 0.15f), SortOrder.Decor, pos + new Vector3(0.24f, -0.2f), 0.34f);
+                        SpriteFactory.Create("RockLight", ground, SpriteFactory.Circle, new Color(1, 1, 1, 0.22f), SortOrder.Decor, pos + new Vector3(-0.12f, 0.12f), new Vector2(0.3f, 0.22f));
+                    }
+                    if (t == TileType.Water)
+                    {
+                        var ripple = new Color(1, 1, 1, 0.18f);
+                        SpriteFactory.Create("Ripple", ground, SpriteFactory.Square, ripple, SortOrder.Decor, pos + new Vector3(-0.15f, 0.18f), new Vector2(0.32f, 0.04f));
+                        SpriteFactory.Create("Ripple", ground, SpriteFactory.Square, ripple, SortOrder.Decor, pos + new Vector3(0.18f, -0.12f), new Vector2(0.26f, 0.04f));
+                    }
                 }
             }
         }
@@ -89,20 +103,46 @@ namespace MonsterAttackTD
         void DrawEnds(List<Vector2Int> waypoints)
         {
             if (waypoints.Count < 2) return;
-            // Spawn marker on the first waypoint inside the map.
-            foreach (var c in waypoints)
+
+            // Monster cave where the path starts (usually just off the left edge of the map).
+            Vector3 first = CellToWorld(waypoints[0]);
+            Vector3 firstDir = (CellToWorld(waypoints[1]) - first).normalized;
+            SpawnPosition = first - firstDir * 0.2f;
+            SpawnLandmark.Create(transform, SpawnPosition);
+
+            // The city sits at the end of the path, pushed a little past the last tile so its gate meets the path.
+            Vector3 last = CellToWorld(waypoints[waypoints.Count - 1]);
+            Vector3 lastDir = (last - CellToWorld(waypoints[waypoints.Count - 2])).normalized;
+            CityPosition = last + lastDir * 0.55f;
+            City = CityLandmark.Create(transform, CityPosition);
+
+            // The castle is bigger than one tile: keep the tiles it covers free of towers.
+            var end = waypoints[waypoints.Count - 1];
+            var side = new Vector2Int(-Mathf.RoundToInt(lastDir.y), Mathf.RoundToInt(lastDir.x));
+            foreach (var c in new[] { end + side, end - side })
+                if (InBounds(c) && tiles[c.x, c.y] == TileType.Buildable) tiles[c.x, c.y] = TileType.Rock;
+        }
+
+        /// <summary>Faint arrows along the path showing which way monsters walk.</summary>
+        void DrawPathArrows(List<Vector2Int> waypoints)
+        {
+            var arrows = new GameObject("Path Arrows").transform;
+            arrows.SetParent(transform, false);
+            var color = new Color(0.45f, 0.32f, 0.15f, 0.35f);
+            for (int i = 0; i + 1 < waypoints.Count; i++)
             {
-                if (!InBounds(c)) continue;
-                SpriteFactory.Create("Spawn", transform, SpriteFactory.Circle, SpawnColor, SortOrder.Decor, CellToWorld(c), 0.6f);
-                break;
+                Vector3 a = CellToWorld(waypoints[i]), b = CellToWorld(waypoints[i + 1]);
+                Vector3 dir = (b - a).normalized;
+                float len = Vector3.Distance(a, b);
+                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+                for (float d = 0.5f; d < len; d += 1f)
+                {
+                    var p = a + dir * d;
+                    if (!WorldToCell(p, out _)) continue;
+                    var arrow = SpriteFactory.Create("Arrow", arrows, SpriteFactory.Triangle, color, SortOrder.Path + 1, p, new Vector2(0.28f, 0.3f));
+                    arrow.transform.rotation = Quaternion.Euler(0, 0, angle);
+                }
             }
-            // City at the last waypoint.
-            var city = new GameObject("City").transform;
-            city.SetParent(transform, false);
-            city.position = CellToWorld(waypoints[waypoints.Count - 1]);
-            SpriteFactory.Create("Walls", city, SpriteFactory.Square, CityColor, SortOrder.Tower, Vector3.zero, 1f);
-            SpriteFactory.Create("Keep", city, SpriteFactory.Square, CityRoof, SortOrder.Tower + 1, new Vector3(0, 0.1f), 0.45f);
-            SpriteFactory.Create("Gate", city, SpriteFactory.Square, new Color(0.2f, 0.15f, 0.1f), SortOrder.Tower + 2, new Vector3(-0.38f, -0.2f), new Vector2(0.2f, 0.4f));
         }
 
         public bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < Width && c.y < Height;

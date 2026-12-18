@@ -34,6 +34,7 @@ namespace MonsterAttackTD.EditorTools
             var cannon = Tower("Cannon", t =>
             {
                 t.displayName = "Cannon"; t.role = "Groups of enemies (splash damage)";
+                t.look = TowerLook.Cannon;
                 t.cost = 100; t.damage = 25; t.range = 2.5f; t.fireRate = 0.5f; t.splashRadius = 1f;
                 t.projectileSpeed = 7; t.projectileSize = 0.22f; t.projectileColor = new Color(0.1f, 0.1f, 0.1f);
                 t.baseColor = new Color32(0x4A, 0x4D, 0x55, 0xFF); t.topColor = new Color32(0x2A, 0x2C, 0x33, 0xFF);
@@ -46,7 +47,7 @@ namespace MonsterAttackTD.EditorTools
             });
             var runner = Monster("Runner", m =>
             {
-                m.displayName = "Runner"; m.health = 25; m.speed = 2f; m.goldOnKill = 6; m.livesLost = 1;
+                m.displayName = "Runner"; m.look = MonsterLook.Runner; m.health = 25; m.speed = 2f; m.goldOnKill = 6; m.livesLost = 1;
                 m.color = new Color32(0xF0, 0xA8, 0x30, 0xFF); m.size = 0.38f;
             });
 

@@ -19,3 +19,5 @@ MonoBehaviour:
   livesLost: 1
   color: {r: 0.9411765, g: 0.65882355, b: 0.1882353, a: 1}
   size: 0.38
+  look: 1
+  sprite: {fileID: 0}
