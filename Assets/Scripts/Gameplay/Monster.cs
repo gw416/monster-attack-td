@@ -131,6 +131,7 @@ namespace MonsterAttackTD
                 finished = true;
                 GameManager.Instance.OnMonsterKilled(this);
                 Effects.Burst(transform.position, Data.color, Data.size * 1.4f);
+                Sfx.Play(Sound.MonsterDie);
                 Destroy(gameObject);
                 return;
             }

@@ -20,11 +20,99 @@ namespace MonsterAttackTD.Tests
         [UnitySetUp]
         public IEnumerator LoadScene()
         {
+            GameManager.ShowTitleOnLoad = false;
             SceneManager.LoadScene("Main");
             yield return null;
             yield return null;
             Assert.IsNotNull(GameManager.Instance, "GameManager missing from Main scene");
             Assert.IsNotNull(GameManager.Instance.Level, "Main scene's GameManager has no level assigned");
+        }
+
+        [UnityTest]
+        public IEnumerator TitleScreen_WaitsForPlay()
+        {
+            GameManager.ShowTitleOnLoad = true;
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            var gm = GameManager.Instance;
+            Assert.IsTrue(gm.AtTitle, "Title screen should show on first load");
+            gm.StartWave();
+            Assert.AreEqual(0, gm.WaveNumber, "Waves must not start from the title screen");
+
+            // Let the parade march a little, then take a picture of the title.
+            yield return new WaitForSeconds(4f);
+            Assert.Greater(Object.FindObjectsByType<ParadeWalker>(FindObjectsSortMode.None).Length, 0, "Title parade should be walking");
+            TakeScreenshot("playtest-title.png");
+
+            gm.CloseTitle();
+            yield return null;
+            Assert.IsFalse(gm.AtTitle);
+            Assert.AreEqual(0, Object.FindObjectsByType<ParadeWalker>(FindObjectsSortMode.None).Length, "Parade should be gone after Play");
+            gm.StartWave();
+            Assert.AreEqual(1, gm.WaveNumber);
+            // Restarting skips the title.
+            gm.Restart();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(GameManager.Instance.AtTitle, "Play Again / Retry should skip the title");
+        }
+
+        [UnityTest]
+        public IEnumerator Upgrades_CostAndDamageFollowTheDesignDoc()
+        {
+            var gm = GameManager.Instance;
+            var archer = gm.Level.towers[0];
+            gm.AddGold(1000);
+            int gold = gm.Gold;
+            var tower = gm.Build.TryPlace(archer, BestBuildSpots(gm)[0]);
+            gm.Build.SelectTower(tower);
+            Assert.AreEqual(1, tower.Level);
+            Assert.AreEqual(archer.damage, tower.Damage, 0.001f);
+
+            int upgradeCost = Mathf.RoundToInt(archer.cost * 0.75f);
+            gm.Build.UpgradeSelected();
+            Assert.AreEqual(2, tower.Level);
+            Assert.AreEqual(archer.damage * 1.5f, tower.Damage, 0.001f);
+            gm.Build.UpgradeSelected();
+            Assert.AreEqual(3, tower.Level);
+            Assert.AreEqual(archer.damage * 2f, tower.Damage, 0.001f);
+            gm.Build.UpgradeSelected();
+            Assert.AreEqual(3, tower.Level, "Level 3 is the maximum");
+            Assert.AreEqual(gold - archer.cost - 2 * upgradeCost, gm.Gold);
+
+            int spent = archer.cost + 2 * upgradeCost;
+            gm.Build.SellSelected();
+            yield return null;
+            Assert.AreEqual(gold - spent + Mathf.RoundToInt(spent * 0.7f), gm.Gold, "Selling refunds 70% of everything spent");
+        }
+
+        [UnityTest]
+        public IEnumerator Upgrade_NeedsEnoughGold()
+        {
+            var gm = GameManager.Instance;
+            var archer = gm.Level.towers[0];
+            var tower = gm.Build.TryPlace(archer, BestBuildSpots(gm)[0]);
+            while (gm.CanAfford(1)) gm.TrySpend(1);
+            gm.Build.SelectTower(tower);
+            gm.Build.UpgradeSelected();
+            Assert.AreEqual(1, tower.Level);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Sounds_PlayDuringAWave()
+        {
+            var gm = GameManager.Instance;
+            gm.TestSpeedMultiplier = 6f;
+            gm.ApplyTimeScale();
+            gm.Build.TryPlace(gm.Level.towers[0], BestBuildSpots(gm)[0]);
+            int before = Sfx.PlayCount;
+            gm.StartWave();
+            float start = Time.realtimeSinceStartup;
+            while (gm.State == GameState.Fighting && Time.realtimeSinceStartup - start < 60f) yield return null;
+            Assert.Greater(Sfx.PlayCount - before, 5, "Expected wave, shot, hit and death sounds");
+            Assert.IsNotNull(Object.FindAnyObjectByType<AudioListener>(), "Sound needs an AudioListener");
         }
 
         [UnityTearDown]
@@ -55,7 +143,14 @@ namespace MonsterAttackTD.Tests
                     {
                         var tower = gm.Level.towers[spotIndex % 3 == 2 ? 1 : 0];
                         if (!gm.CanAfford(tower.cost)) break;
-                        Assert.IsNotNull(gm.Build.TryPlace(tower, spots[spotIndex]), $"Could not place {tower.displayName} at {spots[spotIndex]}");
+                        var placed = gm.Build.TryPlace(tower, spots[spotIndex]);
+                        Assert.IsNotNull(placed, $"Could not place {tower.displayName} at {spots[spotIndex]}");
+                        // Upgrade the first towers once there's spare gold, to exercise upgrades in a real game.
+                        if (spotIndex == 4 && gm.CanAfford(placed.Data.UpgradeCost))
+                        {
+                            gm.Build.SelectTower(placed);
+                            gm.Build.UpgradeSelected();
+                        }
                         spotIndex++;
                     }
                     gm.StartWave();
@@ -64,7 +159,7 @@ namespace MonsterAttackTD.Tests
                 if (!screenshotTaken && gm.WaveNumber == 3 && Monster.Active.Count >= 6)
                 {
                     // Show the selected-tower panel in the shot.
-                    var shown = Object.FindObjectsByType<Tower>(FindObjectsSortMode.None)[0];
+                    var shown = Object.FindObjectsByType<Tower>(FindObjectsSortMode.None).OrderByDescending(t => t.Level).First();
                     gm.Build.SelectTower(shown);
                     gm.Build.CycleSelectedTargeting(2);
                     yield return null;

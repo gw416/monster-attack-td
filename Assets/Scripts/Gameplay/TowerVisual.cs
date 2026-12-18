@@ -11,6 +11,7 @@ namespace MonsterAttackTD
         Transform turret;
         Transform kick;   // the part of the turret that recoils
         float recoil;
+        Transform levelMarks;
 
         public static TowerVisual Create(Transform parent, TowerData data)
         {
@@ -110,6 +111,28 @@ namespace MonsterAttackTD
         }
 
         public void Recoil() => recoil = 1f;
+
+        /// <summary>Shows the tower's level: gold pips along the front, and a coloured band (silver, then gold).</summary>
+        public void SetLevel(int level)
+        {
+            if (levelMarks != null) Destroy(levelMarks.gameObject);
+            levelMarks = new GameObject("Level").transform;
+            levelMarks.SetParent(transform, false);
+            if (level <= 1) return;
+
+            const int o = SortOrder.Tower;
+            Color band = level >= 3 ? new Color(1f, 0.8f, 0.25f, 0.95f) : new Color(0.85f, 0.88f, 0.95f, 0.95f);
+            // A ring just inside the base (drawn as a slightly larger disc behind the turret).
+            SpriteFactory.Create("Band", levelMarks, SpriteFactory.Circle, band, o + 3, Vector3.zero, 0.44f);
+            SpriteFactory.Create("BandInner", levelMarks, SpriteFactory.Circle, Color.Lerp(band, Color.black, 0.35f), o + 3, Vector3.zero, 0.36f);
+            for (int i = 0; i < level - 1; i++)
+            {
+                float x = (i - (level - 2) / 2f) * 0.2f;
+                SpriteFactory.Create("PipBack", levelMarks, SpriteFactory.Circle, new Color(0.15f, 0.1f, 0.05f), o + 7, new Vector3(x, -0.4f), 0.17f);
+                var star = SpriteFactory.Create("Pip", levelMarks, SpriteFactory.Triangle, new Color(1f, 0.85f, 0.2f), o + 8, new Vector3(x, -0.4f), 0.13f);
+                star.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+            }
+        }
 
         void Update()
         {

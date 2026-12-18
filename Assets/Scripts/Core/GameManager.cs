@@ -42,11 +42,19 @@ namespace MonsterAttackTD
         int monstersAlive;
         bool spawning;
 
+        /// <summary>Show the title screen when the scene loads. Play Again / Retry turn it off for the next load.</summary>
+        public static bool ShowTitleOnLoad = true;
+        /// <summary>True while the title screen is up; the game waits until Play is pressed.</summary>
+        public bool AtTitle { get; private set; }
+        public event Action TitleClosed;
+
         void Awake()
         {
             Instance = this;
             SpriteFactory.Material = spriteMaterial;
             Time.timeScale = 1f;
+            Sfx.Ensure();
+            AtTitle = ShowTitleOnLoad;
 
             Gold = level.startingGold;
             Lives = level.startingLives;
@@ -60,6 +68,15 @@ namespace MonsterAttackTD
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Leaves the title screen and starts the game (build phase).</summary>
+        public void CloseTitle()
+        {
+            if (!AtTitle) return;
+            AtTitle = false;
+            ShowTitleOnLoad = false;
+            TitleClosed?.Invoke();
         }
 
         // ---------- Gold ----------
@@ -77,13 +94,14 @@ namespace MonsterAttackTD
 
         // ---------- Waves ----------
 
-        public bool CanStartWave => State == GameState.Building && WaveNumber < TotalWaves;
+        public bool CanStartWave => State == GameState.Building && WaveNumber < TotalWaves && !AtTitle;
 
         public void StartWave()
         {
             if (!CanStartWave) return;
             WaveNumber++;
             State = GameState.Fighting;
+            Sfx.Play(Sound.WaveStart);
             StartCoroutine(SpawnWave(level.waves[WaveNumber - 1], level.HealthMultiplier(WaveNumber)));
         }
 
@@ -129,6 +147,7 @@ namespace MonsterAttackTD
             if (State == GameState.Won || State == GameState.Lost) return;
             Lives = Mathf.Max(0, Lives - m.Data.livesLost);
             if (Map.City != null) Map.City.Hit();
+            Sfx.Play(Sound.CityHit);
             if (Lives <= 0) Lose();
             else CheckWaveCleared();
         }
@@ -144,6 +163,7 @@ namespace MonsterAttackTD
                 return;
             }
             State = GameState.Building;
+            Sfx.Play(Sound.WaveClear);
             Announce?.Invoke($"Wave {WaveNumber} cleared!  +{bonus} gold");
         }
 
@@ -151,6 +171,7 @@ namespace MonsterAttackTD
         {
             State = GameState.Won;
             ApplyTimeScale();
+            Sfx.Play(Sound.Win);
         }
 
         void Lose()
@@ -159,6 +180,7 @@ namespace MonsterAttackTD
             StopAllCoroutines();
             spawning = false;
             ApplyTimeScale();
+            Sfx.Play(Sound.Lose);
         }
 
         public bool IsOver => State == GameState.Won || State == GameState.Lost;
@@ -169,14 +191,14 @@ namespace MonsterAttackTD
 
         public void SetPaused(bool paused)
         {
-            if (IsOver) return;
+            if (IsOver || AtTitle) return;
             Paused = paused;
             ApplyTimeScale();
         }
 
         public void ToggleFastForward()
         {
-            if (IsOver) return;
+            if (IsOver || AtTitle) return;
             FastForward = !FastForward;
             ApplyTimeScale();
         }
@@ -191,6 +213,15 @@ namespace MonsterAttackTD
         public void Restart()
         {
             Time.timeScale = 1f;
+            ShowTitleOnLoad = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>Back to the title screen (reloads the scene).</summary>
+        public void ReturnToTitle()
+        {
+            Time.timeScale = 1f;
+            ShowTitleOnLoad = true;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

@@ -41,6 +41,11 @@ namespace MonsterAttackTD
 
         void Update()
         {
+            if (gm.AtTitle)
+            {
+                HidePreviews();
+                return;
+            }
             HandleKeyboard();
 
             if (gm.IsOver || gm.Paused)
@@ -69,6 +74,7 @@ namespace MonsterAttackTD
             {
                 if (Placing != null)
                 {
+                    if (onMap && !gm.Map.CanBuild(cell)) Sfx.Play(Sound.Denied);
                     if (onMap && TryPlace(Placing, cell) != null)
                     {
                         // Hold Shift to keep placing the same tower.
@@ -94,10 +100,12 @@ namespace MonsterAttackTD
                     TogglePlacing(gm.Level.towers[i]);
             }
             if (kb.escapeKey.wasPressedThisFrame) ClearSelection();
+            if (kb.uKey.wasPressedThisFrame) UpgradeSelected();
             if (kb.tKey.wasPressedThisFrame) CycleSelectedTargeting(kb.shiftKey.isPressed ? -1 : 1);
             if (kb.spaceKey.wasPressedThisFrame) gm.StartWave();
             if (kb.fKey.wasPressedThisFrame) gm.ToggleFastForward();
             if (kb.pKey.wasPressedThisFrame) gm.TogglePause();
+            if (kb.mKey.wasPressedThisFrame) Sfx.Muted = !Sfx.Muted;
         }
 
         // ---------- Placing ----------
@@ -126,6 +134,7 @@ namespace MonsterAttackTD
             tower.Init(data, cell, data.cost);
             gm.Map.SetTower(cell, tower);
             Effects.Burst(go.transform.position, new Color(1f, 1f, 1f, 0.6f), 1.2f);
+            Sfx.Play(Sound.Build);
             return tower;
         }
 
@@ -153,6 +162,23 @@ namespace MonsterAttackTD
             SelectionChanged?.Invoke();
         }
 
+        public bool CanUpgradeSelected => Selected != null && Selected.CanUpgrade && gm.CanAfford(Selected.Data.UpgradeCost) && !gm.IsOver;
+
+        /// <summary>Pays for and applies one upgrade to the selected tower.</summary>
+        public void UpgradeSelected()
+        {
+            if (Selected == null || gm.IsOver || !Selected.CanUpgrade) return;
+            if (!gm.TrySpend(Selected.Data.UpgradeCost))
+            {
+                Sfx.Play(Sound.Denied);
+                return;
+            }
+            Selected.Upgrade();
+            Effects.Burst(Selected.transform.position, new Color(1f, 0.85f, 0.25f, 0.8f), 1.4f);
+            Sfx.Play(Sound.Upgrade);
+            SelectionChanged?.Invoke();
+        }
+
         public int SellValue(Tower t) => Mathf.RoundToInt(t.GoldSpent * gm.Level.sellRefund);
 
         public void SellSelected()
@@ -161,6 +187,7 @@ namespace MonsterAttackTD
             gm.AddGold(SellValue(Selected));
             gm.Map.SetTower(Selected.Cell, null);
             Effects.Burst(Selected.transform.position, new Color(1f, 0.85f, 0.2f, 0.7f), 1f);
+            Sfx.Play(Sound.Sell);
             Destroy(Selected.gameObject);
             Selected = null;
             SelectionChanged?.Invoke();
@@ -203,7 +230,7 @@ namespace MonsterAttackTD
 
         void ShowSelectedRange()
         {
-            if (Selected != null) ShowRange(Selected.transform.position, Selected.Data.range);
+            if (Selected != null) ShowRange(Selected.transform.position, Selected.Range);
             else range.enabled = false;
         }
 

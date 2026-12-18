@@ -11,6 +11,11 @@ namespace MonsterAttackTD
         public int GoldSpent { get; private set; }
         /// <summary>Which monster in range this tower shoots at. Players can change it during play.</summary>
         public TargetMode Targeting { get; set; }
+        /// <summary>1 when built; each upgrade adds one, up to TowerData.maxLevel.</summary>
+        public int Level { get; private set; } = 1;
+        public float Damage => Data.DamageAt(Level);
+        public float Range => Data.RangeAt(Level);
+        public bool CanUpgrade => Level < Data.maxLevel;
 
         TowerVisual visual;
         float cooldown;
@@ -23,6 +28,15 @@ namespace MonsterAttackTD
             Targeting = data.defaultTargeting;
             name = data.displayName;
             visual = TowerVisual.Create(transform, data);
+        }
+
+        /// <summary>Raises the tower one level. The caller pays; this records the gold for the sell refund.</summary>
+        public void Upgrade()
+        {
+            if (!CanUpgrade) return;
+            GoldSpent += Data.UpgradeCost;
+            Level++;
+            visual.SetLevel(Level);
         }
 
         /// <summary>Moves to the next targeting mode (First, Last, Strongest, then back to First).</summary>
@@ -48,7 +62,7 @@ namespace MonsterAttackTD
         public Monster FindTarget()
         {
             Monster best = null;
-            float rangeSq = Data.range * Data.range;
+            float rangeSq = Range * Range;
             Vector3 pos = transform.position;
             foreach (var m in Monster.Active)
             {
@@ -77,7 +91,8 @@ namespace MonsterAttackTD
         void Fire(Monster target)
         {
             var go = new GameObject($"{Data.displayName} shot");
-            go.AddComponent<Projectile>().Init(Data, transform.position, target);
+            go.AddComponent<Projectile>().Init(Data, Damage, transform.position, target);
+            Sfx.Play(Data.look == TowerLook.Cannon || Data.look == TowerLook.Ballista ? Sound.CannonShot : Sound.ArrowShot);
             visual.Recoil();
         }
     }

@@ -26,6 +26,20 @@ namespace MonsterAttackTD
         [Tooltip("Targeting a newly built tower starts with. Players can change it per tower during play.")]
         public TargetMode defaultTargeting = TargetMode.First;
 
+        [Header("Upgrades")]
+        [Tooltip("Highest level a tower can reach (1 = no upgrades).")]
+        [Min(1)] public int maxLevel = 3;
+        [Tooltip("Each upgrade costs this fraction of the base cost (0.75 = 75%).")]
+        [Min(0)] public float upgradeCostFraction = 0.75f;
+        [Tooltip("Damage added per level, as a fraction of base damage (0.5 = +50% per level).")]
+        [Min(0)] public float damageGainPerLevel = 0.5f;
+        [Tooltip("Range added per level, as a fraction of base range (0 = range stays the same).")]
+        [Min(0)] public float rangeGainPerLevel = 0f;
+
+        public int UpgradeCost => Mathf.RoundToInt(cost * upgradeCostFraction);
+        public float DamageAt(int level) => damage * (1f + damageGainPerLevel * (level - 1));
+        public float RangeAt(int level) => range * (1f + rangeGainPerLevel * (level - 1));
+
         [Header("Projectile")]
         [Min(0.1f)] public float projectileSpeed = 10f;
         [Min(0.01f)] public float projectileSize = 0.15f;

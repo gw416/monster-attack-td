@@ -11,10 +11,12 @@ namespace MonsterAttackTD
         TowerData data;
         Monster target;
         Vector3 aimPoint;
+        float damage;
 
-        public void Init(TowerData towerData, Vector3 start, Monster targetMonster)
+        public void Init(TowerData towerData, float shotDamage, Vector3 start, Monster targetMonster)
         {
             data = towerData;
+            damage = shotDamage;
             target = targetMonster;
             aimPoint = target.transform.position;
             transform.position = start;
@@ -63,13 +65,15 @@ namespace MonsterAttackTD
                 foreach (var m in Monster.Active.ToArray())
                 {
                     if (m.IsAlive && (m.transform.position - aimPoint).sqrMagnitude <= rSq)
-                        m.TakeDamage(data.damage);
+                        m.TakeDamage(damage);
                 }
                 Effects.Burst(aimPoint, new Color(1f, 0.6f, 0.2f, 0.8f), data.splashRadius * 2f);
+                Sfx.Play(Sound.Explosion);
             }
             else if (target != null && target.IsAlive)
             {
-                target.TakeDamage(data.damage);
+                target.TakeDamage(damage);
+                Sfx.Play(Sound.Hit);
             }
             Destroy(gameObject);
         }

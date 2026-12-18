@@ -18,6 +18,8 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 - Mouse-only controls, so the same build plays on desktop and in the browser
 - Target platforms: Windows/macOS builds first, then WebGL
 
+![Title screen](docs/screenshot-title.png)
+
 ![Prototype screenshot](docs/screenshot-prototype.png)
 
 ## Status
@@ -28,7 +30,7 @@ First playable prototype: one map, Archer and Cannon towers, Grunt and Runner mo
 
 1. Clone this repo.
 2. In Unity Hub, choose **Add > Add project from disk** and pick this folder. It uses Unity **6000.0.29f1** (Unity 6 LTS); add the WebGL Build Support module for browser builds.
-3. Open `Assets/Scenes/Main.unity` and press Play.
+3. Open `Assets/Scenes/Main.unity` and press Play. The title screen comes first; press Play or Enter.
 
 ## Controls
 
@@ -39,14 +41,16 @@ First playable prototype: one map, Archer and Cannon towers, Grunt and Runner mo
 | Cancel | Right-click | Esc |
 | Select a tower | Click it | |
 | Change its target (First, Last, Strongest) | Target button | T (Shift+T goes back) |
+| Upgrade it (2 levels, +50% damage each) | Upgrade button | U |
 | Sell it (70% refund) | Sell button | |
 | Start the next wave | Start Wave | Space |
 | Speed 1x / 2x | 1x button | F |
 | Pause | Pause button | P |
+| Mute sound | Sound button | M |
 
 ## Project layout
 
-- `Assets/Scripts` – game code (`Core`, `Gameplay`, `UI`, `Data`) and an editor tool under `Editor`
+- `Assets/Scripts` – game code (`Core`, `Gameplay`, `UI`, `Audio`, `Data`) and an editor tool under `Editor`. Sound effects are synthesised in code by `Audio/SoundSynth.cs`
 - `Assets/Data` – tower, monster, wave and level assets. Tune the numbers here in the Inspector, no code changes needed
 - `Assets/Scenes/Main.unity` – the game scene
 - `Assets/Tests/PlayMode` – automated playthrough tests (Window > General > Test Runner)
