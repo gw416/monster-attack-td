@@ -576,8 +576,17 @@ namespace MonsterAttackTD
             Place(how.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270, -240), new Vector2(230, 64));
             var guide = MakeButton("Towers And Monsters", overlay, "Towers & Monsters", 30, OpenGuide, out _);
             Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -240), new Vector2(290, 64));
-            var quit = MakeButton("Quit", overlay, "Quit", 30, gm.Quit, out _);
-            Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -240), new Vector2(230, 64));
+            // A browser tab can't quit itself, so the web version has no Quit button.
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+            {
+                var quit = MakeButton("Quit", overlay, "Quit", 30, gm.Quit, out _);
+                Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -240), new Vector2(230, 64));
+            }
+            else
+            {
+                Place(how.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-160, -240), new Vector2(230, 64));
+                Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(130, -240), new Vector2(290, 64));
+            }
 
             var hint = Label("Hint", overlay, 22, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
             hint.text = "Press Enter to play";

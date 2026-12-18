@@ -2,6 +2,8 @@
 
 A 2D top-down tower defense game built in Unity. Waves of monsters march along a path toward your city. Place and upgrade towers beside the path to stop them before the city runs out of lives.
 
+**[▶ Play in your browser](https://gw416.github.io/monster-attack-td/)** (desktop browser, mouse and keyboard)
+
 ## Gameplay
 
 - **Build:** between waves, spend gold to place, upgrade or sell towers.
@@ -24,7 +26,7 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 
 - Unity (current LTS) with the 2D Universal Render Pipeline
 - Mouse-only controls, so the same build plays on desktop and in the browser
-- Target platforms: Windows/macOS builds first, then WebGL
+- Target platforms: the web (GitHub Pages) now, Windows/macOS builds later. Rebuild the web version from **Monster Attack TD > Build Web Version** in Unity, output goes to `Builds/Web`
 
 ![Title screen](docs/screenshot-title.png)
 
