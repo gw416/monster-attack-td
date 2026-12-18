@@ -18,11 +18,14 @@ MonoBehaviour:
     count: 12
     spacing: 0.5
     delayBefore: 0
+    splitCount: 0
   - monster: {fileID: 11400000, guid: 1c7262c1b71134f6b8a7d599db167288, type: 2}
     count: 10
     spacing: 0.4
     delayBefore: 0
+    splitCount: 0
   - monster: {fileID: 11400000, guid: 4bf0cf294c3aa491db1c84007ac13cdc, type: 2}
     count: 1
     spacing: 1
     delayBefore: 1
+    splitCount: 2

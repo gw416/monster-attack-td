@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Wizard
   m_EditorClassIdentifier: 
   displayName: Wizard
-  role: 'Magic: unlock and level up Fire, Lightning and Water'
-  description: 'Magic bolts. Unlock Fire (huge hits on one monster), Lightning (jumps between nearby monsters) or Water (a 4 s puddle that slows). Each school levels up 3 times.'
+  role: 'Magic: pick Fire, Lightning or Water and level it up'
+  unlockWave: 10
+  description: 'Magic bolts. Pick one school for good: Fire (huge hits on one monster), Lightning (jumps between nearby monsters) or Water (every 3rd shot leaves a slowing puddle). It levels up 3 times.'
   cost: 250
   damage: 18
   range: 3
@@ -45,10 +46,11 @@ MonoBehaviour:
   waterDamagePerLevel: 0.2
   waterPuddleRadius: 0.9
   waterPuddleRadiusPerLevel: 0.15
-  waterPuddleSeconds: 4
+  waterPuddleSeconds: 2
+  waterPuddleEvery: 3
   waterSlow: 0.45
   waterSlowPerLevel: 0.1
-  waterSlowLinger: 1
+  waterSlowLinger: 0.5
   look: 6
   sprite: {fileID: 0}
   baseColor: {r: 0.42, g: 0.4, b: 0.55, a: 1}

@@ -119,7 +119,7 @@ namespace MonsterAttackTD
 
         void SetPlacing(TowerData tower)
         {
-            if (tower != null && !gm.CanAfford(tower.cost)) tower = null;
+            if (tower != null && (!gm.CanAfford(tower.cost) || !gm.IsUnlocked(tower))) tower = null;
             Placing = tower;
             if (tower != null) Selected = null;
             SelectionChanged?.Invoke();
@@ -128,7 +128,7 @@ namespace MonsterAttackTD
         /// <summary>Builds a tower on a cell if the tile is free and the player can pay. Returns the tower, or null.</summary>
         public Tower TryPlace(TowerData data, Vector2Int cell)
         {
-            if (gm.IsOver || !gm.Map.CanBuild(cell) || !gm.TrySpend(data.cost)) return null;
+            if (gm.IsOver || !gm.IsUnlocked(data) || !gm.Map.CanBuild(cell) || !gm.TrySpend(data.cost)) return null;
             var go = new GameObject(data.displayName);
             go.transform.position = gm.Map.CellToWorld(cell);
             var tower = go.AddComponent<Tower>();

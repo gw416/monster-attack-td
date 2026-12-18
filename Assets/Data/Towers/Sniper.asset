@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Sniper
   role: Long range, heavy hits, very slow
-  description: 'Huge hits from very far away, but only one shot every 4 seconds. Aims at the strongest monster first.'
-  cost: 125
+  unlockWave: 5
+  description: Huge hits from very far away, but only one shot every 4 seconds. Aims
+    at the strongest monster first.
+  cost: 200
   damage: 70
   range: 6.5
   fireRate: 0.25
@@ -46,6 +48,7 @@ MonoBehaviour:
   waterPuddleRadius: 0.9
   waterPuddleRadiusPerLevel: 0.15
   waterPuddleSeconds: 4
+  waterPuddleEvery: 3
   waterSlow: 0.45
   waterSlowPerLevel: 0.1
   waterSlowLinger: 1

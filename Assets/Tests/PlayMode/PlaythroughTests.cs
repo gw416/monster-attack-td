@@ -52,7 +52,7 @@ namespace MonsterAttackTD.Tests
             yield return null;
             Assert.IsTrue(hud.GuideOpen);
             int cards = GameObject.Find("Towers and Monsters").GetComponentsInChildren<UnityEngine.UI.RawImage>().Length;
-            Assert.AreEqual(gm.Level.towers.Count + 4, cards, "One portrait for each tower and each of the 4 monsters");
+            Assert.AreEqual(gm.Level.towers.Count + 5, cards, "One portrait for each tower and each of the 5 monsters");
             TakeScreenshot("playtest-guide.png");
             hud.CloseGuide();
             Assert.IsFalse(hud.GuideOpen);
@@ -211,18 +211,23 @@ namespace MonsterAttackTD.Tests
                 spots = BestBuildSpots(gm);
             }
 
+            readonly List<int> pending = new List<int>(BuildOrder);
+
             public void Spend()
             {
                 for (int guard = 0; guard < 100; guard++)
                 {
-                    if (spot < BuildOrder.Length && spot < spots.Count)
+                    // Next tower in the plan that's unlocked yet (locked ones wait their turn).
+                    int next = pending.FindIndex(i => gm.IsUnlocked(gm.Level.towers[i]));
+                    if (next >= 0 && spot < spots.Count)
                     {
-                        var data = gm.Level.towers[BuildOrder[spot]];
+                        var data = gm.Level.towers[pending[next]];
                         if (gm.CanAfford(data.cost))
                         {
                             var t = gm.Build.TryPlace(data, spots[spot]);
                             Assert.IsNotNull(t, $"Could not place {data.displayName} at {spots[spot]}");
                             Towers.Add(t);
+                            pending.RemoveAt(next);
                             spot++;
                             continue;
                         }

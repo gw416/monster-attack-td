@@ -17,6 +17,8 @@ namespace MonsterAttackTD
     {
         public string displayName = "Tower";
         [TextArea] public string role;
+        [Tooltip("The tower can be built from the build phase before this wave (1 = from the start).")]
+        [Min(1)] public int unlockWave = 1;
         [Tooltip("Longer text for the Towers & Monsters guide.")]
         [TextArea(2, 4)] public string description = "";
 
@@ -84,12 +86,14 @@ namespace MonsterAttackTD
         [Min(0)] public float waterDamagePerLevel = 0.2f;
         [Min(0)] public float waterPuddleRadius = 0.9f;
         [Min(0)] public float waterPuddleRadiusPerLevel = 0.15f;
-        [Min(0)] public float waterPuddleSeconds = 4f;
+        [Min(0)] public float waterPuddleSeconds = 2f;
+        [Tooltip("A puddle is left by every Nth Water shot (1 = every shot).")]
+        [Min(1)] public int waterPuddleEvery = 3;
         [Tooltip("Speed lost while in the puddle at level 1 (0.45 = 45% slower).")]
         [Range(0, 0.95f)] public float waterSlow = 0.45f;
         [Range(0, 0.5f)] public float waterSlowPerLevel = 0.1f;
         [Tooltip("Seconds the slow lasts after leaving the puddle.")]
-        [Min(0)] public float waterSlowLinger = 1f;
+        [Min(0)] public float waterSlowLinger = 0.5f;
 
         /// <summary>Gold to raise a school from 'level' to 'level + 1' (level 0 = unlock).</summary>
         public int ElementCostAt(int level) => elementUnlockCost + elementCostStep * level;

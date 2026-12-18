@@ -33,11 +33,11 @@ namespace MonsterAttackTD.Tests
         TowerData TowerNamed(string name) => gm.Level.towers.First(t => t.displayName == name);
 
         [Test]
-        public void Level_HasFiveTowersFifteenWavesAndABoss()
+        public void Level_HasFiveTowersTwentyWavesAndABoss()
         {
             CollectionAssert.AreEqual(new[] { "Archer", "Cannon", "Sniper", "Trebuchet", "Wizard" }, gm.Level.towers.Select(t => t.displayName).ToArray());
-            Assert.AreEqual(15, gm.TotalWaves);
-            foreach (int w in new[] { 5, 10, 15 })
+            Assert.AreEqual(20, gm.TotalWaves);
+            foreach (int w in new[] { 5, 10, 15, 20 })
                 Assert.IsTrue(gm.Level.waves[w - 1].groups.Any(g => g.monster.displayName == "Golem"), $"Wave {w} should have a Golem");
             Assert.IsFalse(gm.Level.waves[3].groups.Any(g => g.monster.displayName == "Golem"), "Wave 4 should not have a Golem");
             Assert.IsNotNull(gm.Level.bossWave);
@@ -46,6 +46,62 @@ namespace MonsterAttackTD.Tests
             // Golems get tougher each time (monster health grows per wave).
             Assert.Less(gm.Level.HealthMultiplier(5), gm.Level.HealthMultiplier(10));
             Assert.Less(gm.Level.HealthMultiplier(10), gm.Level.HealthMultiplier(15));
+            Assert.AreEqual(6, TowerlessMonster("Golem").livesLost);
+            Assert.AreEqual(3, TowerlessMonster("Golem").splitInto.livesLost);
+        }
+
+        MonsterData TowerlessMonster(string name) => gm.Level.waves.SelectMany(w => w.groups).Select(g => g.monster).First(m => m.displayName == name);
+
+        [UnityTest]
+        public IEnumerator Towers_UnlockAtWaves5And10()
+        {
+            var sniper = TowerNamed("Sniper"); var trebuchet = TowerNamed("Trebuchet"); var wizard = TowerNamed("Wizard");
+            Assert.AreEqual(200, sniper.cost); Assert.AreEqual(200, trebuchet.cost);
+            Assert.IsTrue(gm.IsUnlocked(TowerNamed("Archer")) && gm.IsUnlocked(TowerNamed("Cannon")));
+            Assert.IsFalse(gm.IsUnlocked(sniper) || gm.IsUnlocked(trebuchet) || gm.IsUnlocked(wizard));
+            var spot = PlaythroughTests.BestBuildSpots(gm)[0];
+            Assert.IsNull(gm.Build.TryPlace(sniper, spot), "A locked tower can't be built");
+            yield return null;
+            PlaythroughTests.TakeScreenshot("playtest-locked-towers.png");
+
+            gm.SkipToWave(4);
+            gm.StartWave();
+            Assert.IsFalse(gm.IsUnlocked(sniper), "Still locked during wave 4");
+            gm.TestSpeedMultiplier = 20f; gm.ApplyTimeScale();
+            foreach (var m in Monster.Active.ToList()) m.TakeDamage(1e9f);
+            float start = Time.realtimeSinceStartup;
+            while (gm.State == GameState.Fighting && Time.realtimeSinceStartup - start < 60f)
+            {
+                foreach (var m in Monster.Active.ToList()) m.TakeDamage(1e9f);
+                yield return null;
+            }
+            Assert.IsTrue(gm.IsUnlocked(sniper) && gm.IsUnlocked(trebuchet), "Sniper and Trebuchet can be built before wave 5");
+            Assert.IsFalse(gm.IsUnlocked(wizard));
+            Assert.IsNotNull(gm.Build.TryPlace(sniper, spot));
+            gm.SkipToWave(10);
+            Assert.IsTrue(gm.IsUnlocked(wizard), "Wizard can be built before wave 10");
+        }
+
+        [UnityTest]
+        public IEnumerator Wizard_WaterPuddleEveryThirdShot()
+        {
+            gm.SkipToWave(10);
+            var wizard = PlaceAt(TowerNamed("Wizard"), new Vector2Int(5, 4));
+            gm.Build.SelectTower(wizard);
+            gm.Build.UpgradeSelectedElement(MagicElement.Water);
+            SpawnStill(wizard.transform.position + new Vector3(1.2f, 0f));
+            // 1 shot a second: after ~6.5 s, 6 or 7 shots and exactly 2 puddles made.
+            int puddles = 0;
+            var seen = new System.Collections.Generic.HashSet<int>();
+            float start = Time.time;
+            while (Time.time - start < 6.5f)
+            {
+                foreach (var p in Object.FindObjectsByType<WaterPuddle>(FindObjectsSortMode.None))
+                    if (seen.Add(p.GetInstanceID())) puddles++;
+                yield return null;
+            }
+            Assert.AreEqual(2, puddles, "One puddle per 3 Water shots");
+            Assert.AreEqual(2f, wizard.Data.waterPuddleSeconds, 0.001f, "Puddles last 2 s");
         }
 
         [UnityTest]
@@ -85,7 +141,7 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
-        public IEnumerator Wizard_ElementsHaveTheirOwnUpgradeTracks()
+        public IEnumerator Wizard_PicksOneSchoolForGood()
         {
             var wizard = PlaceAt(TowerNamed("Wizard"), new Vector2Int(5, 4));
             gm.Build.SelectTower(wizard);
@@ -97,15 +153,18 @@ namespace MonsterAttackTD.Tests
             Assert.Greater(fire1, arcane * 2f, "Fire hits much harder than arcane bolts");
             Assert.Greater(fire2, fire1, "Levelling Fire raises its damage");
 
+            // Once a school is picked, the other two are closed for this Wizard.
+            int gold = gm.Gold;
             gm.Build.UpgradeSelectedElement(MagicElement.Water);
-            Assert.AreEqual(MagicElement.Water, wizard.Element, "A newly unlocked school is put to use straight away");
-            gm.Build.UseSelectedElement(MagicElement.Fire);
-            Assert.AreEqual(MagicElement.Fire, wizard.Element, "Switching back to an unlocked school is free");
-            gm.Build.UpgradeSelectedElement(MagicElement.Water);
-            Assert.AreEqual(MagicElement.Fire, wizard.Element, "Levelling another school does not switch away");
-            Assert.AreEqual(2, wizard.ElementLevel(MagicElement.Fire));
-            Assert.AreEqual(2, wizard.ElementLevel(MagicElement.Water));
+            gm.Build.UpgradeSelectedElement(MagicElement.Lightning);
+            gm.Build.UseSelectedElement(MagicElement.Water);
+            Assert.AreEqual(MagicElement.Fire, wizard.Element, "The first school picked stays");
+            Assert.AreEqual(0, wizard.ElementLevel(MagicElement.Water));
             Assert.AreEqual(0, wizard.ElementLevel(MagicElement.Lightning));
+            Assert.AreEqual(gold, gm.Gold, "No gold is taken for a blocked school");
+            Assert.IsTrue(wizard.IsElementBlocked(MagicElement.Water) && wizard.IsElementBlocked(MagicElement.Lightning));
+            Assert.IsFalse(wizard.IsElementBlocked(MagicElement.Fire));
+            Assert.AreEqual(2, wizard.ElementLevel(MagicElement.Fire));
 
             for (int i = 0; i < 5; i++) gm.Build.UpgradeSelectedElement(MagicElement.Fire);
             Assert.AreEqual(wizard.Data.elementMaxLevel, wizard.ElementLevel(MagicElement.Fire), "Each school stops at its max level");
@@ -115,14 +174,14 @@ namespace MonsterAttackTD.Tests
         [UnityTest]
         public IEnumerator Wizard_WaterLeavesASlowingPuddleForFourSeconds()
         {
-            var puddle = WaterPuddle.Create(Vector3.zero, 1f, 4f, 0.45f, 1f);
+            var puddle = WaterPuddle.Create(Vector3.zero, 1f, 4f, 0.45f, 0.5f);
             var m = SpawnStill(Vector3.zero, still: false);
             yield return new WaitForSeconds(0.2f);
             Assert.IsTrue(m.IsSlowed);
             Assert.AreEqual(m.Data.speed * 0.55f, m.CurrentSpeed, 0.01f);
             yield return new WaitForSeconds(4.2f);
             Assert.IsTrue(puddle == null, "The puddle should dry up after 4 seconds");
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(0.8f);
             Assert.IsFalse(m.IsSlowed, "The slow wears off shortly after the puddle is gone");
             Assert.AreEqual(m.Data.speed, m.CurrentSpeed, 0.01f);
         }
@@ -142,13 +201,13 @@ namespace MonsterAttackTD.Tests
             }
             gm.Build.ClearSelection();
 
-            gm.SkipToWave(15);
+            gm.SkipToWave(20);
             gm.StartWave();
-            Assert.AreEqual(15, gm.WaveNumber);
+            Assert.AreEqual(20, gm.WaveNumber);
             float start = Time.realtimeSinceStartup;
             while (gm.State == GameState.Fighting && Time.realtimeSinceStartup - start < 120f) yield return null;
 
-            Assert.IsTrue(gm.BossIncoming, "Clearing wave 15 should bring the boss warning");
+            Assert.IsTrue(gm.BossIncoming, "Clearing wave 20 should bring the boss warning");
             Assert.AreNotEqual(GameState.Won, gm.State, "The game is not won until the boss is beaten");
             Assert.Greater(gm.BossCountdown, 0f);
 
@@ -174,11 +233,56 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
+        public IEnumerator Golem_SplitsOnWaves10And15Only()
+        {
+            int SplitFor(int wave) => gm.Level.waves[wave - 1].groups.Where(g => g.monster.displayName == "Golem").Select(g => g.splitCount).Single();
+            Assert.AreEqual(0, SplitFor(5), "Wave 5's Golem stays whole");
+            Assert.AreEqual(2, SplitFor(10));
+            Assert.AreEqual(3, SplitFor(15));
+
+            // Kill a wave-15 Golem half way along the path: 3 Little Golems appear there with wave-15 health.
+            gm.SkipToWave(15);
+            var golemData = gm.Level.waves[14].groups.First(g => g.monster.displayName == "Golem").monster;
+            Assert.IsNotNull(golemData.splitInto, "Golem needs a Split Into monster");
+            gm.StartWave();
+            yield return null;
+            foreach (var m in Monster.Active.ToList()) Object.Destroy(m.gameObject);
+            yield return null;
+            int aliveBefore = gm.MonstersAlive;
+
+            var golem = new GameObject("Test Golem").AddComponent<Monster>();
+            float mult = gm.Level.HealthMultiplier(15);
+            golem.Init(golemData, gm.Map.PathPoints, mult, 12f);
+            golem.SplitCount = 3;
+            yield return null;
+            Vector3 where = golem.transform.position;
+            golem.TakeDamage(1e9f);
+            yield return null;
+
+            var littles = Monster.Active.Where(m => m.Data == golemData.splitInto).ToList();
+            Assert.AreEqual(3, littles.Count, "Wave 15's Golem breaks into 3");
+            foreach (var l in littles)
+            {
+                Assert.Less(Vector3.Distance(l.transform.position, where), 1.6f, "Little Golems appear where the Golem fell");
+                Assert.AreEqual(golemData.splitInto.health * mult, l.MaxHealth, 0.01f, "They get the wave's health boost");
+                Assert.AreEqual(0, l.SplitCount, "Little Golems don't split again");
+            }
+            Assert.GreaterOrEqual(gm.MonstersAlive, aliveBefore + 3 - 1, "The wave counts the Little Golems, so it isn't cleared until they're gone");
+
+            yield return new WaitForSeconds(0.6f);
+            PlaythroughTests.TakeScreenshot("playtest-golem-split.png");
+            gm.SetPaused(true);
+            yield return null;
+            PlaythroughTests.TakeScreenshot("playtest-pause-menu.png");
+            gm.SetPaused(false);
+        }
+
+        [UnityTest]
         public IEnumerator FinalBoss_ReachingTheCityEndsTheGame()
         {
             gm.TestSpeedMultiplier = 20f;
             gm.ApplyTimeScale();
-            gm.SkipToWave(15);
+            gm.SkipToWave(20);
             // No towers: wave 15 costs lives, then the boss walks in.
             gm.AddGold(0);
             gm.StartWave();
@@ -193,6 +297,7 @@ namespace MonsterAttackTD.Tests
 
         Tower PlaceAt(TowerData data, Vector2Int preferred)
         {
+            if (!gm.IsUnlocked(data)) gm.SkipToWave(data.unlockWave);
             var spots = PlaythroughTests.BestBuildSpots(gm);
             var cell = gm.Map.CanBuild(preferred) ? preferred : spots[0];
             var t = gm.Build.TryPlace(data, cell);

@@ -61,7 +61,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 58cf7a6d7cec748ab86a3a226164b477, type: 2}
   - {fileID: 11400000, guid: 21eb937f6df574effa231a1cab393358, type: 2}
   - {fileID: 11400000, guid: 89f71714e0dbf4e92bb26eae7d3f728e, type: 2}
+  - {fileID: 11400000, guid: 8d94fdb0c71d84a39aea2fe3a48a384e, type: 2}
+  - {fileID: 11400000, guid: feaebc60e8b094d9bac5414f1a7bfc3b, type: 2}
+  - {fileID: 11400000, guid: 7fc2566de61954877838ead9ca0c6872, type: 2}
+  - {fileID: 11400000, guid: 13735f81635364dedb6e64e58a6193db, type: 2}
+  - {fileID: 11400000, guid: 319a5ba281c1048f7b29956284f6513a, type: 2}
   bossWave: {fileID: 11400000, guid: a0414598c913845e286334b46cbd9202, type: 2}
   bossWarning: THE MONSTER KING HAS ARRIVED!
   bossCountdown: 12
-  contentVersion: 3
+  contentVersion: 5

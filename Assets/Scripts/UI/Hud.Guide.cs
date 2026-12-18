@@ -36,8 +36,8 @@ namespace MonsterAttackTD
                 TowerCard(box, towers[i], RowX(i, towers.Count, towerW), -122, towerW - 14, towerH, i);
 
             var monsters = GuideMonsters();
-            SectionLabel(box, "MONSTERS", -122 - towerH - 14);
-            float monsterW = 440f, monsterH = 270f;
+            SectionLabel(box, $"MONSTERS   <size=18><color=#FFFFFF88>(health grows {gm.Level.healthGrowthPerWave * 100f:0}% every wave)</color></size>", -122 - towerH - 14);
+            float monsterW = Mathf.Min(440f, 1760f / Mathf.Max(1, monsters.Count)), monsterH = 300f;
             for (int i = 0; i < monsters.Count; i++)
                 MonsterCard(box, monsters[i], RowX(i, monsters.Count, monsterW), -122 - towerH - 44, monsterW - 16, monsterH, towers.Count + i);
 
@@ -68,6 +68,12 @@ namespace MonsterAttackTD
             }
             foreach (var w in gm.Level.waves) Add(w);
             Add(gm.Level.bossWave);
+            // Monsters that only appear by splitting off another go right after it.
+            for (int i = 0; i < list.Count; i++)
+            {
+                var child = list[i].splitInto;
+                if (child != null && !list.Contains(child)) list.Insert(i + 1, child);
+            }
             return list;
         }
 
@@ -80,7 +86,7 @@ namespace MonsterAttackTD
             name.text = $"<b>{d.displayName}</b>";
             Place(name.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -14), new Vector2(w - 156, 36));
             var cost = Label("Cost", card, 24, TextAnchor.UpperLeft, GoldColor);
-            cost.text = $"{d.cost} gold";
+            cost.text = d.unlockWave > 1 ? $"{d.cost} gold   <size=18><color=#FF9A8A>from wave {d.unlockWave}</color></size>" : $"{d.cost} gold";
             Place(cost.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -52), new Vector2(w - 156, 30));
             var stats = Label("Stats", card, 19, TextAnchor.UpperLeft, new Color(1, 1, 1, 0.85f));
             stats.lineSpacing = 1.1f;
@@ -106,21 +112,28 @@ namespace MonsterAttackTD
             // Frame big monsters wider so the King fits.
             Portrait(card, slot, studioRoot => MonsterVisual.Create(studioRoot, d), Mathf.Max(0.45f, d.size * 0.85f));
 
-            var name = Label("Name", card, 30, TextAnchor.UpperLeft, Color.Lerp(d.color, Color.white, 0.4f));
-            name.text = d.isBoss ? $"<b>{d.displayName}</b>  <size=18><color=#FF7070>BOSS</color></size>" : $"<b>{d.displayName}</b>";
+            var name = Label("Name", card, d.displayName.Length > 10 ? 24 : 30, TextAnchor.UpperLeft, Color.Lerp(d.color, Color.white, 0.4f));
+            name.text = $"<b>{d.displayName}</b>";
+            if (d.isBoss)
+            {
+                var tag = Panel("Boss Tag", card, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(74, -130), new Vector2(76, 26), new Color(0.75f, 0.15f, 0.15f));
+                var tagText = Label("Text", tag, 17, TextAnchor.MiddleCenter, Color.white);
+                tagText.text = "<b>BOSS</b>";
+                Place(tagText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            }
             Place(name.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -14), new Vector2(w - 156, 36));
 
             var stats = Label("Stats", card, 19, TextAnchor.UpperLeft, new Color(1, 1, 1, 0.85f));
             stats.lineSpacing = 1.1f;
-            string lives = d.livesLost >= gm.Level.startingLives ? "<color=#FF7070>All your lives</color>" : $"Costs {d.livesLost} {(d.livesLost == 1 ? "life" : "lives")}";
-            stats.text = $"Health {d.health:0} (grows each wave)\nSpeed {d.speed:0.##} tiles/s\n{(d.goldOnKill > 0 ? $"<color=#FFD54D>{d.goldOnKill} gold</color> per kill" : "No gold")}   {lives}";
-            Place(stats.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -56), new Vector2(w - 156, 80));
+            string lives = d.livesLost >= gm.Level.startingLives ? "<color=#FF7070>Takes all your lives</color>" : $"Costs {d.livesLost} {(d.livesLost == 1 ? "life" : "lives")}";
+            stats.text = $"Health {d.health:0}\nSpeed {d.speed:0.##} tiles/s\n{(d.goldOnKill > 0 ? $"<color=#FFD54D>{d.goldOnKill} gold</color> per kill" : "No gold")}\n{lives}";
+            Place(stats.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(146, -52), new Vector2(w - 156, 100));
 
             var desc = Label("Description", card, 19, TextAnchor.UpperLeft, Color.white);
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
             desc.lineSpacing = 1.1f;
             desc.text = d.description;
-            Place(desc.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(-28, -164));
+            Place(desc.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -158), new Vector2(-28, -172));
         }
 
         RectTransform Card(Transform box, float x, float y, float w, float h)

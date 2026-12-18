@@ -50,10 +50,16 @@ namespace MonsterAttackTD
             slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
         }
 
+        /// <summary>The wave's health multiplier this monster was spawned with.</summary>
+        public float HealthMultiplier { get; private set; } = 1f;
+        /// <summary>How many 'Split Into' monsters it breaks into when destroyed.</summary>
+        public int SplitCount { get; set; }
+
         public void Init(MonsterData data, IReadOnlyList<Vector3> pathPoints, float healthMultiplier, float startOffset)
         {
             Data = data;
             path = pathPoints;
+            HealthMultiplier = healthMultiplier;
             MaxHealth = Health = data.health * healthMultiplier;
             Distance = startOffset;
 
@@ -64,6 +70,16 @@ namespace MonsterAttackTD
 
             Vector3 dir = path.Count > 1 ? (path[1] - path[0]).normalized : Vector3.right;
             centre = path[0] + dir * startOffset;
+            // Starting part-way along the path (monsters that split off a bigger one): walk to that point.
+            for (int i = 1; startOffset > 0f && i < path.Count; i++)
+            {
+                float seg = Vector3.Distance(path[i - 1], path[i]);
+                dir = (path[i] - path[i - 1]).normalized;
+                if (startOffset <= seg) { centre = path[i - 1] + dir * startOffset; nextPoint = i; break; }
+                startOffset -= seg;
+                centre = path[i];
+                nextPoint = i + 1;
+            }
             sideOffset = Perpendicular(dir) * lane;
             transform.position = centre + sideOffset;
 
@@ -150,6 +166,7 @@ namespace MonsterAttackTD
             if (Health <= 0f)
             {
                 finished = true;
+                if (SplitCount > 0 && Data.splitInto != null) GameManager.Instance.SplitMonster(this);
                 GameManager.Instance.OnMonsterKilled(this);
                 Effects.Burst(transform.position, Data.color, Data.size * 1.4f);
                 Sfx.Play(Sound.MonsterDie);

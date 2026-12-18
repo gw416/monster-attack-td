@@ -13,12 +13,14 @@ MonoBehaviour:
   m_Name: MonsterKing
   m_EditorClassIdentifier: 
   displayName: Monster King
-  description: 'The final boss. Marches alone after wave 15. If he reaches your city, it falls, however many lives you have left.'
-  health: 2200
+  description: The final boss. Marches alone after wave 20. If he reaches your city,
+    it falls, however many lives you have left.
+  health: 1400
   speed: 0.32
   goldOnKill: 0
   livesLost: 999
   isBoss: 1
+  splitInto: {fileID: 0}
   look: 5
   sprite: {fileID: 0}
   color: {r: 0.45, g: 0.15, b: 0.55, a: 1}

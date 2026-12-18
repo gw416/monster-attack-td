@@ -20,7 +20,9 @@ namespace MonsterAttackTD
 
         /// <summary>0 = not unlocked yet.</summary>
         public int ElementLevel(MagicElement e) => elementLevels.TryGetValue(e, out int l) ? l : 0;
-        public bool CanUpgradeElement(MagicElement e) => Data.hasElements && e != MagicElement.None && ElementLevel(e) < Data.elementMaxLevel;
+        /// <summary>A Wizard picks one school for good: once chosen, the other two are closed to it.</summary>
+        public bool IsElementBlocked(MagicElement e) => Element != MagicElement.None && e != Element;
+        public bool CanUpgradeElement(MagicElement e) => Data.hasElements && e != MagicElement.None && !IsElementBlocked(e) && ElementLevel(e) < Data.elementMaxLevel;
         public int ElementUpgradeCost(MagicElement e) => Data.ElementCostAt(ElementLevel(e));
 
         public float BaseDamage => Data.DamageAt(Level);
@@ -33,6 +35,7 @@ namespace MonsterAttackTD
         float ElementMultiplier => Data.ElementDamageMultiplier(Element, ElementLevel(Element));
 
         TowerVisual visual;
+        int waterShots;
         float cooldown;
 
         public void Init(TowerData data, Vector2Int cell, int goldSpent)
@@ -142,7 +145,7 @@ namespace MonsterAttackTD
             }
 
             shot.Init(Data, Damage, origin, target, Element);
-            if (Data.hasElements && Element == MagicElement.Water)
+            if (Data.hasElements && Element == MagicElement.Water && ++waterShots % Mathf.Max(1, Data.waterPuddleEvery) == 0)
             {
                 var d = Data;
                 int lvl = ElementLevel(MagicElement.Water);

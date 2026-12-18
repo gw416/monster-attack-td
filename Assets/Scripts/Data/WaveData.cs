@@ -13,6 +13,8 @@ namespace MonsterAttackTD
         [Min(0)] public float spacing = 0.8f;
         [Tooltip("Seconds to wait before this group starts.")]
         [Min(0)] public float delayBefore = 0f;
+        [Tooltip("When one of these monsters is destroyed it breaks into this many of its 'Split Into' monster (0 = no split).")]
+        [Min(0)] public int splitCount = 0;
     }
 
     /// <summary>One wave: groups of monsters spawned in order.</summary>

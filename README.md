@@ -14,9 +14,9 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 - **Cannon** – splash damage for groups
 - **Sniper** – very long range, heavy hits, very slow
 - **Trebuchet** – hurls a boulder that rolls in a straight line and hits every monster on its path
-- **Wizard** – unlock and level up three schools of magic, each with its own upgrade track: **Fire** (big single-target damage), **Lightning** (jumps from monster to nearby monster) and **Water** (leaves a puddle for 4 seconds that slows monsters walking through it)
+- **Wizard** – pick one of three schools of magic for good (the other two close), then level it up 3 times: **Fire** (big single-target damage), **Lightning** (jumps from monster to nearby monster) and **Water** (every third shot leaves a puddle for 2 seconds that slows monsters walking through it)
 
-**Monsters:** Grunt, Runner (fast), a **Golem** mini boss on waves 5, 10 and 15 (tougher each time), and the **Monster King**, who marches on the city alone after wave 15. If he reaches it, the city falls.
+**Monsters:** Grunt, Runner (fast), a **Golem** mini boss on waves 5, 10, 15 and 20 (tougher each time, costs 6 lives; on wave 10 it breaks into 2 Little Golems when destroyed, and on waves 15 and 20 into 3), and the **Monster King**, who marches on the city alone after wave 20. If he reaches it, the city falls.
 
 ## Tech
 
@@ -30,7 +30,7 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 
 ## Status
 
-Playable prototype: one map, five towers with five upgrades each, 15 waves with Golem mini bosses, and a final boss. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
+Playable prototype: one map, five towers with five upgrades each (Sniper and Trebuchet unlock at wave 5, Wizard at wave 10), 20 waves with Golem mini bosses, and a final boss. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
 
 ## Getting started
 
@@ -48,11 +48,11 @@ Playable prototype: one map, five towers with five upgrades each, 15 waves with 
 | Select a tower | Click it | |
 | Change its target (First, Last, Strongest) | Target button | T (Shift+T goes back) |
 | Upgrade it (5 upgrades, each +40% damage and a 1-tile-wider range; costs rise each level) | Upgrade button | U |
-| Wizard magic: unlock, level up or switch Fire / Lightning / Water | Magic panel above the tower bar | |
+| Wizard magic: pick Fire, Lightning or Water, then level it up | Magic panel above the tower bar | |
 | Sell it (70% refund) | Sell button | |
 | Start the next wave (or face the boss early) | Start Wave | Space |
 | Speed 1x / 2x | 1x button | F |
-| Pause | Pause button | P |
+| Pause menu: resume, Towers & Monsters, restart from wave 1, quit to main menu | Menu button | P |
 | Mute sound | Sound button | M |
 
 ## Project layout

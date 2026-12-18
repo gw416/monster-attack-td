@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -83,6 +84,22 @@ namespace MonsterAttackTD
 
         public bool CanAfford(int cost) => Gold >= cost;
 
+        /// <summary>
+        /// Towers unlock for the build phase before their wave: a wave-5 tower can be built once wave 4 is cleared.
+        /// </summary>
+        public bool IsUnlocked(TowerData tower) =>
+            tower.unlockWave <= 1 || WaveNumber >= tower.unlockWave || (WaveNumber == tower.unlockWave - 1 && State != GameState.Fighting);
+
+        string NewTowersMessage()
+        {
+            var names = new List<string>();
+            foreach (var t in level.towers)
+                if (t.unlockWave == WaveNumber + 1 && t.unlockWave > 1) names.Add(t.displayName);
+            if (names.Count == 0) return "";
+            Sfx.Play(Sound.Upgrade);
+            return $"\nNew {(names.Count == 1 ? "tower" : "towers")} unlocked: {string.Join(" and ", names)}!";
+        }
+
         public bool TrySpend(int cost)
         {
             if (Gold < cost) return false;
@@ -154,7 +171,7 @@ namespace MonsterAttackTD
                 if (group.delayBefore > 0) yield return new WaitForSeconds(group.delayBefore);
                 for (int i = 0; i < group.count; i++)
                 {
-                    SpawnMonster(group.monster, healthMultiplier, i);
+                    SpawnMonster(group.monster, healthMultiplier, i).SplitCount = group.splitCount;
                     if (group.spacing > 0 && i < group.count - 1) yield return new WaitForSeconds(group.spacing);
                 }
                 // Gap before the next group starts.
@@ -164,14 +181,33 @@ namespace MonsterAttackTD
             CheckWaveCleared();
         }
 
-        void SpawnMonster(MonsterData data, float healthMultiplier, int indexInGroup)
+        Monster SpawnMonster(MonsterData data, float healthMultiplier, int indexInGroup)
+        {
+            // Packs (spacing 0) spawn together, so spread them slightly so they don't overlap exactly.
+            return SpawnAt(data, healthMultiplier, -0.25f * (indexInGroup % 4));
+        }
+
+        Monster SpawnAt(MonsterData data, float healthMultiplier, float distanceAlongPath)
         {
             var go = new GameObject(data.displayName);
             var monster = go.AddComponent<Monster>();
-            // Packs (spacing 0) spawn together, so spread them slightly so they don't overlap exactly.
-            float startOffset = -0.25f * (indexInGroup % 4);
-            monster.Init(data, Map.PathPoints, healthMultiplier, startOffset);
+            monster.Init(data, Map.PathPoints, healthMultiplier, distanceAlongPath);
             monstersAlive++;
+            return monster;
+        }
+
+        /// <summary>A destroyed monster breaks into smaller ones where it fell (the Golem on waves 10 and 15).</summary>
+        public void SplitMonster(Monster parent)
+        {
+            int n = parent.SplitCount;
+            for (int i = 0; i < n; i++)
+            {
+                float offset = (i - (n - 1) * 0.5f) * 0.45f;
+                SpawnAt(parent.Data.splitInto, parent.HealthMultiplier, Mathf.Max(0f, parent.Distance + offset));
+            }
+            string count = n == 2 ? "two" : n == 3 ? "three" : n.ToString();
+            Announce?.Invoke($"The {parent.Data.displayName} breaks into {count}!");
+            Sfx.Play(Sound.Explosion);
         }
 
         public void OnMonsterKilled(Monster m)
@@ -219,7 +255,7 @@ namespace MonsterAttackTD
             }
             State = GameState.Building;
             Sfx.Play(Sound.WaveClear);
-            Announce?.Invoke($"Wave {WaveNumber} cleared!  +{bonus} gold");
+            Announce?.Invoke($"Wave {WaveNumber} cleared!  +{bonus} gold" + NewTowersMessage());
         }
 
         void Win()

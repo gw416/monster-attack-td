@@ -27,6 +27,7 @@ namespace MonsterAttackTD
         Button startWaveButton, fastButton, pauseButton;
         Text fastLabel;
         readonly List<(Button button, Image image, TowerData data)> towerButtons = new List<(Button, Image, TowerData)>();
+        readonly List<(Text label, TowerData data, int index)> towerLabels = new List<(Text, TowerData, int)>();
 
         GameObject selectedPanel;
         Text selectedText;
@@ -126,9 +127,13 @@ namespace MonsterAttackTD
             fastLabel.text = gm.FastForward ? "2x  [F]" : "1x  [F]";
             fastButton.image.color = gm.FastForward ? AccentColor : ButtonColor;
 
+            foreach (var (label, data, index) in towerLabels)
+                label.text = gm.IsUnlocked(data)
+                    ? $"{data.displayName}  [{index + 1}]\n<color=#FFD54D>{data.cost} gold</color>"
+                    : $"{data.displayName}\n<color=#FF9A8A>Unlocks wave {data.unlockWave}</color>";
             foreach (var (button, image, data) in towerButtons)
             {
-                button.interactable = gm.CanAfford(data.cost) && !gm.IsOver;
+                button.interactable = gm.CanAfford(data.cost) && gm.IsUnlocked(data) && !gm.IsOver;
                 image.color = gm.Build.Placing == data ? AccentColor : ButtonColor;
             }
 
@@ -197,7 +202,7 @@ namespace MonsterAttackTD
             phaseText = Label("Phase", bar, 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.7f));
             Place(phaseText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(500, -14));
 
-            pauseButton = MakeButton("Pause", bar, "Pause  [P]", 24, () => gm.TogglePause(), out _);
+            pauseButton = MakeButton("Pause", bar, "Menu  [P]", 24, () => gm.TogglePause(), out _);
             Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(170, 56));
             fastButton = MakeButton("Speed", bar, "1x  [F]", 24, () => gm.ToggleFastForward(), out fastLabel);
             Place(fastButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-210, 0), new Vector2(150, 56));
@@ -215,8 +220,8 @@ namespace MonsterAttackTD
             for (int i = 0; i < gm.Level.towers.Count; i++)
             {
                 var data = gm.Level.towers[i];
-                var button = MakeButton(data.displayName, bar, $"{data.displayName}  [{i + 1}]\n<color=#FFD54D>{data.cost} gold</color>", 22,
-                    () => gm.Build.TogglePlacing(data), out _);
+                var button = MakeButton(data.displayName, bar, "", 22, () => gm.Build.TogglePlacing(data), out var label);
+                towerLabels.Add((label, data, i));
                 var rt = button.GetComponent<RectTransform>();
                 Place(rt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 58, 0), new Vector2(190, 76));
 
@@ -310,12 +315,37 @@ namespace MonsterAttackTD
             pauseOverlay = overlay.gameObject;
             var title = Label("Title", overlay, 72, TextAnchor.MiddleCenter, Color.white);
             title.text = "Paused";
-            Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(800, 100));
+            Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(800, 100));
             var resume = MakeButton("Resume", overlay, "Resume  [P]", 32, () => gm.SetPaused(false), out _);
-            Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(300, 80));
+            resume.image.color = new Color(0.2f, 0.55f, 0.3f);
+            Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(340, 76));
             var guide = MakeButton("Towers And Monsters", overlay, "Towers & Monsters", 28, OpenGuide, out _);
-            Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(300, 70));
+            Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(340, 70));
+            ConfirmButton(overlay, "Restart", "Restart from Wave 1", gm.Restart, new Vector2(0, -215));
+            ConfirmButton(overlay, "Main Menu", "Quit to Main Menu", gm.ReturnToTitle, new Vector2(0, -300));
             pauseOverlay.SetActive(false);
+        }
+
+        /// <summary>A button that asks "Sure?" on the first click, so a run isn't thrown away by accident.</summary>
+        void ConfirmButton(Transform parent, string name, string label, UnityAction action, Vector2 pos)
+        {
+            Text text = null;
+            float armedAt = -10f;
+            var button = MakeButton(name, parent, label, 28, () =>
+            {
+                if (Time.unscaledTime - armedAt < 3f) { action(); return; }
+                armedAt = Time.unscaledTime;
+                text.text = "Sure? Click again";
+                StartCoroutine(ResetLabel());
+            }, out text);
+            button.image.color = new Color(0.45f, 0.22f, 0.2f);
+            Place(button.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(340, 70));
+
+            System.Collections.IEnumerator ResetLabel()
+            {
+                yield return new WaitForSecondsRealtime(3f);
+                if (text != null) text.text = label;
+            }
         }
 
         void BuildEndOverlay()
@@ -339,16 +369,16 @@ namespace MonsterAttackTD
             {
                 var again = MakeButton("Play Again", box, "Play Again", 32, gm.Restart, out _);
                 again.image.color = new Color(0.2f, 0.55f, 0.3f);
-                Place(again.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(300, 80));
+                Place(again.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-170, 40), new Vector2(300, 80));
             }
             else
             {
                 var retry = MakeButton("Retry", box, "Retry", 32, gm.Restart, out _);
                 retry.image.color = new Color(0.2f, 0.55f, 0.3f);
                 Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-170, 40), new Vector2(300, 80));
-                var quit = MakeButton("Quit", box, "Quit", 32, gm.Quit, out _);
-                Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(170, 40), new Vector2(300, 80));
             }
+            var menu = MakeButton("Main Menu", box, "Main Menu", 32, gm.ReturnToTitle, out _);
+            Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(170, 40), new Vector2(300, 80));
         }
 
         // ---------- Wizard magic ----------
@@ -358,7 +388,7 @@ namespace MonsterAttackTD
             var panel = Panel("Magic Schools", transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 216), new Vector2(990, 86), PanelColor);
             elementPanel = panel.gameObject;
             var head = Label("Heading", panel, 20, TextAnchor.MiddleLeft, new Color(1, 1, 1, 0.7f));
-            head.text = "MAGIC\nclick to use";
+            head.text = "MAGIC\nchoose 1";
             Place(head.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(120, 0));
 
             var elements = new[] { MagicElement.Fire, MagicElement.Lightning, MagicElement.Water };
@@ -388,7 +418,10 @@ namespace MonsterAttackTD
                 bool active = sel.Element == e;
                 use.interactable = lvl > 0;
                 useImage.color = active ? Color.Lerp(c, Color.black, 0.25f) : (lvl > 0 ? Color.Lerp(c, Color.black, 0.65f) : ButtonColor);
-                useLabel.text = lvl == 0 ? $"{e}\n<size=18>locked</size>"
+                bool blocked = sel.IsElementBlocked(e);
+                if (blocked) useImage.color = new Color(0.12f, 0.12f, 0.14f);
+                useLabel.text = blocked ? $"<color=#777777>{e}</color>\n<size=18><color=#777777>not chosen</color></size>"
+                    : lvl == 0 ? $"{e}\n<size=18>pick one</size>"
                     : $"{(active ? "<b>" : "")}{e}{(active ? "</b>" : "")}\n<size=18>Lv {lvl}/{sel.Data.elementMaxLevel}{(active ? "  in use" : "")}</size>";
                 if (sel.CanUpgradeElement(e))
                 {
@@ -397,7 +430,7 @@ namespace MonsterAttackTD
                 }
                 else
                 {
-                    upText.text = "Max";
+                    upText.text = blocked ? "<color=#777777>—</color>" : "Max";
                     up.interactable = false;
                 }
             }
@@ -524,8 +557,8 @@ namespace MonsterAttackTD
                 "• <b>Improve:</b> click a tower to <b>upgrade</b> it up to 5 times (U), change its <b>target</b> (T), or <b>sell</b> it.\n\n" +
                 "<color=#E2B86A>Archer</color> steady shots.  <color=#9AA0AA>Cannon</color> hits groups.  <color=#7BC67B>Sniper</color> long range, slow, heavy.\n" +
                 "<color=#C8A070>Trebuchet</color> boulders roll through every monster in a line.\n" +
-                "<color=#B08CFF>Wizard</color> unlock and level up Fire, Lightning (chains) or Water (slowing puddles).\n" +
-                "Golems guard waves 5, 10 and 15. After wave 15 the <color=#FF6060>Monster King</color> comes for your city.\n\n" +
+                "<color=#B08CFF>Wizard</color> pick one school for good: Fire, Lightning (chains) or Water (slowing puddles).\n" +
+                "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10. Golems guard waves 5, 10, 15 and 20.\nAfter wave 20 the <color=#FF6060>Monster King</color> comes for your city.\n\n" +
                 "P pauses, F toggles 2x speed, M mutes. See <b>Towers & Monsters</b> for every stat.";
             Place(body.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -240));
 

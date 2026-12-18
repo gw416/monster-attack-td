@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Trebuchet
   role: Boulders roll in a line, hitting every monster on the way
-  description: 'Hurls a boulder that rolls in a straight line, hitting every monster on its path once.'
+  unlockWave: 5
+  description: Hurls a boulder that rolls in a straight line, hitting every monster
+    on its path once.
   cost: 200
   damage: 40
   range: 5
@@ -46,6 +48,7 @@ MonoBehaviour:
   waterPuddleRadius: 0.9
   waterPuddleRadiusPerLevel: 0.15
   waterPuddleSeconds: 4
+  waterPuddleEvery: 3
   waterSlow: 0.45
   waterSlowPerLevel: 0.1
   waterSlowLinger: 1

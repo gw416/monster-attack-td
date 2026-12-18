@@ -21,6 +21,8 @@ namespace MonsterAttackTD
         [Min(0)] public int livesLost = 1;
         [Tooltip("Bosses get a big health bar at the top of the screen.")]
         public bool isBoss;
+        [Tooltip("What it breaks into when a wave sets a split count for it (e.g. Golem -> Little Golem).")]
+        public MonsterData splitInto;
 
         [Header("Look")]
         [Tooltip("Which built-in drawing to use when no sprite is set.")]
