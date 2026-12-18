@@ -14,9 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Cannon
   role: Groups of enemies (splash damage)
+  description: 'Slow explosive shells that hurt every monster within 1 tile of where they land. Great against packs.'
   cost: 100
   damage: 25
-  range: 2.5
+  range: 2
+  rangeGainPerLevel: 0.5
   fireRate: 0.5
   splashRadius: 1
   projectileSpeed: 7

@@ -14,9 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Archer
   role: Cheap all-rounder
+  description: 'Steady arrows at one monster at a time. Cheap, quick to build and a good all-rounder.'
   cost: 50
   damage: 10
-  range: 3
+  range: 2.5
+  rangeGainPerLevel: 0.5
   fireRate: 1
   splashRadius: 0
   projectileSpeed: 12

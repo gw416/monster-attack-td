@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82611cbafc9a34718b22e9c8847fe0ca, type: 3}
   m_Name: Wave04
   m_EditorClassIdentifier: 
+  announcement: 
   groups:
   - monster: {fileID: 11400000, guid: 1c7262c1b71134f6b8a7d599db167288, type: 2}
     count: 8

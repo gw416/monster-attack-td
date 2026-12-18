@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2adbcca7487554f609d5834c2d48f072, type: 3}
+  m_Name: Trebuchet
+  m_EditorClassIdentifier: 
+  displayName: Trebuchet
+  role: Boulders roll in a line, hitting every monster on the way
+  description: 'Hurls a boulder that rolls in a straight line, hitting every monster on its path once.'
+  cost: 200
+  damage: 40
+  range: 5
+  fireRate: 0.3
+  splashRadius: 0
+  defaultTargeting: 0
+  maxLevel: 6
+  upgradeCostFraction: 0.6
+  upgradeCostGrowth: 0.2
+  damageGainPerLevel: 0.4
+  rangeGainPerLevel: 0.5
+  projectileSpeed: 5.5
+  projectileSize: 0.3
+  projectileColor: {r: 0.55, g: 0.52, b: 0.5, a: 1}
+  pierce: 1
+  pierceWidth: 0.5
+  hasElements: 0
+  elementMaxLevel: 3
+  elementUnlockCost: 150
+  elementCostStep: 50
+  fireDamageMultiplier: 2.2
+  fireDamagePerLevel: 0.6
+  lightningDamageMultiplier: 1
+  lightningDamagePerLevel: 0.25
+  lightningChainRange: 1.6
+  lightningChainRangePerLevel: 0.4
+  waterDamageMultiplier: 1.1
+  waterDamagePerLevel: 0.2
+  waterPuddleRadius: 0.9
+  waterPuddleRadiusPerLevel: 0.15
+  waterPuddleSeconds: 4
+  waterSlow: 0.45
+  waterSlowPerLevel: 0.1
+  waterSlowLinger: 1
+  look: 5
+  sprite: {fileID: 0}
+  baseColor: {r: 0.6, g: 0.42, b: 0.22, a: 1}
+  topColor: {r: 0.45, g: 0.3, b: 0.15, a: 1}

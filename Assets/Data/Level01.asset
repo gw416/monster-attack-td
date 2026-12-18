@@ -42,9 +42,26 @@ MonoBehaviour:
   towers:
   - {fileID: 11400000, guid: 8c9a2a022de98458aa74f0ae599847fd, type: 2}
   - {fileID: 11400000, guid: 4fc4e96751b0242b0b3f4be8d2428072, type: 2}
+  - {fileID: 11400000, guid: 26bfcbaa3a2b54e1fb35ace7ee13b599, type: 2}
+  - {fileID: 11400000, guid: 800fc29ab2db5418ab29a1e58f7808a2, type: 2}
+  - {fileID: 11400000, guid: 373ea89c37a2044dd8d0992f8014b7ee, type: 2}
   waves:
   - {fileID: 11400000, guid: 6033c33f4d3644aee90050c001cf5712, type: 2}
   - {fileID: 11400000, guid: 4025c386f99ed4ffab4b19037638ba7a, type: 2}
   - {fileID: 11400000, guid: 9c7b62273080b4505b982a08af2fe7c0, type: 2}
   - {fileID: 11400000, guid: a796457588c7f4cbdbd69fbfd20f8afa, type: 2}
   - {fileID: 11400000, guid: 887143f3b959749a991376d5128f1c36, type: 2}
+  - {fileID: 11400000, guid: 4ac56f0711b254e0c9ec511ad2b947ce, type: 2}
+  - {fileID: 11400000, guid: f20f0adef46c04762813633203955ebb, type: 2}
+  - {fileID: 11400000, guid: 035825a7949fd445a8f1006482e098c7, type: 2}
+  - {fileID: 11400000, guid: 3d9fb8ef1d6fb4204b2f773dfad17439, type: 2}
+  - {fileID: 11400000, guid: 6fd6819fabcc443258cbf3956421a689, type: 2}
+  - {fileID: 11400000, guid: 65f9f620ae5c44cbdafa636b784888c7, type: 2}
+  - {fileID: 11400000, guid: 76cb08fb6bfe44b60b176cfc5411d929, type: 2}
+  - {fileID: 11400000, guid: 58cf7a6d7cec748ab86a3a226164b477, type: 2}
+  - {fileID: 11400000, guid: 21eb937f6df574effa231a1cab393358, type: 2}
+  - {fileID: 11400000, guid: 89f71714e0dbf4e92bb26eae7d3f728e, type: 2}
+  bossWave: {fileID: 11400000, guid: a0414598c913845e286334b46cbd9202, type: 2}
+  bossWarning: THE MONSTER KING HAS ARRIVED!
+  bossCountdown: 12
+  contentVersion: 3

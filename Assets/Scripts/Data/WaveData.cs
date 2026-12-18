@@ -19,6 +19,8 @@ namespace MonsterAttackTD
     [CreateAssetMenu(menuName = "Monster Attack TD/Wave", fileName = "NewWave")]
     public class WaveData : ScriptableObject
     {
+        [Tooltip("Optional message shown when the wave starts, e.g. a boss warning.")]
+        public string announcement;
         public List<SpawnGroup> groups = new List<SpawnGroup>();
 
         public int TotalMonsters

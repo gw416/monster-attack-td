@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2adbcca7487554f609d5834c2d48f072, type: 3}
+  m_Name: Sniper
+  m_EditorClassIdentifier: 
+  displayName: Sniper
+  role: Long range, heavy hits, very slow
+  description: 'Huge hits from very far away, but only one shot every 4 seconds. Aims at the strongest monster first.'
+  cost: 125
+  damage: 70
+  range: 6.5
+  fireRate: 0.25
+  splashRadius: 0
+  defaultTargeting: 2
+  maxLevel: 6
+  upgradeCostFraction: 0.6
+  upgradeCostGrowth: 0.2
+  damageGainPerLevel: 0.4
+  rangeGainPerLevel: 0.5
+  projectileSpeed: 28
+  projectileSize: 0.12
+  projectileColor: {r: 1, g: 0.97, b: 0.85, a: 1}
+  pierce: 0
+  pierceWidth: 0.45
+  hasElements: 0
+  elementMaxLevel: 3
+  elementUnlockCost: 150
+  elementCostStep: 50
+  fireDamageMultiplier: 2.2
+  fireDamagePerLevel: 0.6
+  lightningDamageMultiplier: 1
+  lightningDamagePerLevel: 0.25
+  lightningChainRange: 1.6
+  lightningChainRangePerLevel: 0.4
+  waterDamageMultiplier: 1.1
+  waterDamagePerLevel: 0.2
+  waterPuddleRadius: 0.9
+  waterPuddleRadiusPerLevel: 0.15
+  waterPuddleSeconds: 4
+  waterSlow: 0.45
+  waterSlowPerLevel: 0.1
+  waterSlowLinger: 1
+  look: 4
+  sprite: {fileID: 0}
+  baseColor: {r: 0.45, g: 0.33, b: 0.2, a: 1}
+  topColor: {r: 0.3, g: 0.5, b: 0.25, a: 1}

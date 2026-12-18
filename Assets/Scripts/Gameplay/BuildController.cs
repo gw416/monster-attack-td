@@ -41,6 +41,7 @@ namespace MonsterAttackTD
 
         void Update()
         {
+            if (gm == null) gm = GameManager.Instance;
             if (gm.AtTitle)
             {
                 HidePreviews();
@@ -162,13 +163,13 @@ namespace MonsterAttackTD
             SelectionChanged?.Invoke();
         }
 
-        public bool CanUpgradeSelected => Selected != null && Selected.CanUpgrade && gm.CanAfford(Selected.Data.UpgradeCost) && !gm.IsOver;
+        public bool CanUpgradeSelected => Selected != null && Selected.CanUpgrade && gm.CanAfford(Selected.UpgradeCost) && !gm.IsOver;
 
         /// <summary>Pays for and applies one upgrade to the selected tower.</summary>
         public void UpgradeSelected()
         {
             if (Selected == null || gm.IsOver || !Selected.CanUpgrade) return;
-            if (!gm.TrySpend(Selected.Data.UpgradeCost))
+            if (!gm.TrySpend(Selected.UpgradeCost))
             {
                 Sfx.Play(Sound.Denied);
                 return;
@@ -176,6 +177,34 @@ namespace MonsterAttackTD
             Selected.Upgrade();
             Effects.Burst(Selected.transform.position, new Color(1f, 0.85f, 0.25f, 0.8f), 1.4f);
             Sfx.Play(Sound.Upgrade);
+            SelectionChanged?.Invoke();
+        }
+
+        public bool CanUpgradeElement(MagicElement e) =>
+            Selected != null && !gm.IsOver && Selected.CanUpgradeElement(e) && gm.CanAfford(Selected.ElementUpgradeCost(e));
+
+        /// <summary>Unlocks or levels up one of the selected Wizard's schools of magic.</summary>
+        public void UpgradeSelectedElement(MagicElement e)
+        {
+            if (Selected == null || gm.IsOver || !Selected.CanUpgradeElement(e)) return;
+            if (!gm.TrySpend(Selected.ElementUpgradeCost(e)))
+            {
+                Sfx.Play(Sound.Denied);
+                return;
+            }
+            bool firstTime = Selected.ElementLevel(e) == 0;
+            Selected.UpgradeElement(e);
+            if (firstTime) Selected.UseElement(e); // a newly unlocked school is put to use straight away
+            Effects.Burst(Selected.transform.position, ElementColors.Of(e), 1.4f);
+            Sfx.Play(Sound.Upgrade);
+            SelectionChanged?.Invoke();
+        }
+
+        /// <summary>Switches the selected Wizard to a school it has already unlocked.</summary>
+        public void UseSelectedElement(MagicElement e)
+        {
+            if (Selected == null || gm.IsOver || Selected.ElementLevel(e) == 0) return;
+            Selected.UseElement(e);
             SelectionChanged?.Invoke();
         }
 

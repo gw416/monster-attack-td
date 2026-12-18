@@ -12,6 +12,8 @@ namespace MonsterAttackTD
         Transform kick;   // the part of the turret that recoils
         float recoil;
         Transform levelMarks;
+        SpriteRenderer orb, orbGlow, aura;
+        Transform elementMarks;
 
         public static TowerVisual Create(Transform parent, TowerData data)
         {
@@ -40,8 +42,15 @@ namespace MonsterAttackTD
                 return;
             }
 
-            if (data.look == TowerLook.Cannon || data.look == TowerLook.Ballista) BuildCannon(data, root, o);
-            else BuildArcher(data, root, o);
+            switch (data.look)
+            {
+                case TowerLook.Cannon:
+                case TowerLook.Ballista: BuildCannon(data, root, o); break;
+                case TowerLook.Sniper: BuildSniper(data, root, o); break;
+                case TowerLook.Trebuchet: BuildTrebuchet(data, root, o); break;
+                case TowerLook.Wizard: BuildWizard(data, root, o); break;
+                default: BuildArcher(data, root, o); break;
+            }
         }
 
         void BuildArcher(TowerData data, Transform root, int o)
@@ -103,6 +112,94 @@ namespace MonsterAttackTD
             SpriteFactory.Create("Breech", kick, SpriteFactory.Circle, iron, o + 5, new Vector3(-0.08f, 0), 0.26f);
         }
 
+        void BuildSniper(TowerData data, Transform root, int o)
+        {
+            Color stone = new Color(0.6f, 0.6f, 0.62f);
+            Color stoneDark = new Color(0.36f, 0.37f, 0.4f);
+            // A tall round lookout: stone ring, wooden floor, and a hooded marksman with a long bow.
+            SpriteFactory.Create("Wall", root, SpriteFactory.Circle, stoneDark, o + 1, Vector3.zero, 0.88f);
+            SpriteFactory.Create("Stone", root, SpriteFactory.Circle, stone, o + 1, Vector3.zero, 0.76f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f + 0.3f;
+                SpriteFactory.Create("Block", root, SpriteFactory.Square, stoneDark, o + 2, new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * 0.33f, 0.1f);
+            }
+            SpriteFactory.Create("Floor", root, SpriteFactory.Circle, data.baseColor, o + 2, Vector3.zero, 0.5f);
+
+            Color cloak = data.topColor;
+            SpriteFactory.Create("Shoulders", kick, SpriteFactory.Circle, Color.Lerp(cloak, Color.black, 0.35f), o + 4, new Vector3(-0.05f, 0), new Vector2(0.22f, 0.34f));
+            SpriteFactory.Create("Hood", kick, SpriteFactory.Circle, cloak, o + 5, new Vector3(-0.04f, 0), 0.2f);
+            SpriteFactory.Create("HoodTip", kick, SpriteFactory.Triangle, cloak, o + 5, new Vector3(-0.17f, 0), 0.1f).transform.localRotation = Quaternion.Euler(0, 0, 180f);
+            var wood = new Color(0.3f, 0.18f, 0.08f);
+            SpriteFactory.Create("Longbow", kick, SpriteFactory.Square, wood, o + 5, new Vector3(0.22f, 0), new Vector2(0.05f, 0.62f));
+            SpriteFactory.Create("TipA", kick, SpriteFactory.Square, wood, o + 5, new Vector3(0.18f, 0.31f), new Vector2(0.05f, 0.1f)).transform.localRotation = Quaternion.Euler(0, 0, -35f);
+            SpriteFactory.Create("TipB", kick, SpriteFactory.Square, wood, o + 5, new Vector3(0.18f, -0.31f), new Vector2(0.05f, 0.1f)).transform.localRotation = Quaternion.Euler(0, 0, 35f);
+            SpriteFactory.Create("Arrow", kick, SpriteFactory.Square, new Color(0.9f, 0.85f, 0.7f), o + 6, new Vector3(0.2f, 0), new Vector2(0.46f, 0.03f));
+            SpriteFactory.Create("ArrowHead", kick, SpriteFactory.Triangle, new Color(0.75f, 0.78f, 0.82f), o + 6, new Vector3(0.45f, 0), 0.08f);
+        }
+
+        void BuildTrebuchet(TowerData data, Transform root, int o)
+        {
+            Color wood = data.baseColor;
+            Color woodDark = Color.Lerp(wood, Color.black, 0.45f);
+            // Wooden platform; the frame, arm and counterweight turn together to aim.
+            SpriteFactory.Create("Platform", root, SpriteFactory.Square, woodDark, o + 1, Vector3.zero, 0.86f);
+            SpriteFactory.Create("Deck", root, SpriteFactory.Square, wood, o + 1, Vector3.zero, 0.76f);
+            for (int i = -1; i <= 1; i++)
+                SpriteFactory.Create("Plank", root, SpriteFactory.Square, new Color(0, 0, 0, 0.18f), o + 1, new Vector3(0, i * 0.2f), new Vector2(0.76f, 0.025f));
+            foreach (var p in new[] { new Vector3(-0.34f, -0.34f), new Vector3(0.34f, -0.34f), new Vector3(-0.34f, 0.34f), new Vector3(0.34f, 0.34f) })
+                SpriteFactory.Create("Wheel", root, SpriteFactory.Circle, new Color(0.2f, 0.13f, 0.06f), o + 2, p, 0.16f);
+
+            SpriteFactory.Create("FrameL", turret, SpriteFactory.Square, woodDark, o + 3, new Vector3(0, 0.2f), new Vector2(0.5f, 0.08f));
+            SpriteFactory.Create("FrameR", turret, SpriteFactory.Square, woodDark, o + 3, new Vector3(0, -0.2f), new Vector2(0.5f, 0.08f));
+            SpriteFactory.Create("Axle", turret, SpriteFactory.Square, new Color(0.3f, 0.3f, 0.32f), o + 4, Vector3.zero, new Vector2(0.06f, 0.46f));
+            SpriteFactory.Create("Arm", kick, SpriteFactory.Square, Color.Lerp(wood, Color.white, 0.15f), o + 5, new Vector3(0.08f, 0), new Vector2(0.72f, 0.07f));
+            SpriteFactory.Create("Counterweight", kick, SpriteFactory.Square, new Color(0.35f, 0.35f, 0.38f), o + 6, new Vector3(-0.26f, 0), new Vector2(0.18f, 0.24f));
+            SpriteFactory.Create("Sling", kick, SpriteFactory.Circle, new Color(0.5f, 0.4f, 0.3f), o + 6, new Vector3(0.44f, 0), 0.16f);
+            SpriteFactory.Create("Stone", kick, SpriteFactory.Circle, data.projectileColor, o + 7, new Vector3(0.44f, 0), 0.11f);
+        }
+
+        void BuildWizard(TowerData data, Transform root, int o)
+        {
+            Color stone = data.baseColor;
+            Color stoneDark = Color.Lerp(stone, Color.black, 0.4f);
+            // A round mage tower with a rune circle; the wizard and staff orb turn to aim.
+            SpriteFactory.Create("Wall", root, SpriteFactory.Circle, stoneDark, o + 1, Vector3.zero, 0.9f);
+            SpriteFactory.Create("Floor", root, SpriteFactory.Circle, stone, o + 1, Vector3.zero, 0.78f);
+            aura = SpriteFactory.Create("Aura", root, SpriteFactory.Circle, new Color(0.7f, 0.4f, 1f, 0.25f), o + 2, Vector3.zero, 0.66f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                SpriteFactory.Create("Rune", root, SpriteFactory.Triangle, new Color(1f, 1f, 1f, 0.35f), o + 2,
+                    new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * 0.3f, 0.08f).transform.localRotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg);
+            }
+
+            Color robe = data.topColor;
+            SpriteFactory.Create("Robe", kick, SpriteFactory.Circle, Color.Lerp(robe, Color.black, 0.3f), o + 4, new Vector3(-0.04f, 0), new Vector2(0.26f, 0.36f));
+            SpriteFactory.Create("HatBrim", kick, SpriteFactory.Circle, robe, o + 5, new Vector3(-0.03f, 0), 0.28f);
+            SpriteFactory.Create("HatTip", kick, SpriteFactory.Circle, Color.Lerp(robe, Color.white, 0.25f), o + 6, new Vector3(-0.03f, 0), 0.12f);
+            SpriteFactory.Create("Star", kick, SpriteFactory.Triangle, new Color(1f, 0.9f, 0.4f), o + 7, new Vector3(-0.03f, 0), 0.07f);
+            SpriteFactory.Create("Staff", kick, SpriteFactory.Square, new Color(0.35f, 0.22f, 0.1f), o + 5, new Vector3(0.2f, -0.12f), new Vector2(0.38f, 0.04f));
+            orbGlow = SpriteFactory.Create("OrbGlow", kick, SpriteFactory.Circle, new Color(0.7f, 0.4f, 1f, 0.4f), o + 6, new Vector3(0.4f, -0.12f), 0.22f);
+            orb = SpriteFactory.Create("Orb", kick, SpriteFactory.Circle, new Color(0.85f, 0.7f, 1f), o + 7, new Vector3(0.4f, -0.12f), 0.11f);
+        }
+
+        /// <summary>Colours the Wizard's orb and aura by its school of magic, with dots for that school's level.</summary>
+        public void SetElement(MagicElement element, int level)
+        {
+            if (orb == null) return;
+            Color c = ElementColors.Of(element);
+            orb.color = Color.Lerp(c, Color.white, 0.4f);
+            orbGlow.color = new Color(c.r, c.g, c.b, 0.5f);
+            aura.color = new Color(c.r, c.g, c.b, 0.3f);
+
+            if (elementMarks != null) Destroy(elementMarks.gameObject);
+            elementMarks = new GameObject("Element Level").transform;
+            elementMarks.SetParent(transform, false);
+            for (int i = 0; i < level; i++)
+                SpriteFactory.Create("Dot", elementMarks, SpriteFactory.Circle, c, SortOrder.Tower + 8, new Vector3(-0.38f, 0.3f - i * 0.15f), 0.11f);
+        }
+
         /// <summary>Turns the turret toward a direction in the world.</summary>
         public void Aim(Vector3 dir)
         {
@@ -112,7 +209,7 @@ namespace MonsterAttackTD
 
         public void Recoil() => recoil = 1f;
 
-        /// <summary>Shows the tower's level: gold pips along the front, and a coloured band (silver, then gold).</summary>
+        /// <summary>Shows the tower's level: gold pips along the front, and a coloured band (bronze, silver, then gold).</summary>
         public void SetLevel(int level)
         {
             if (levelMarks != null) Destroy(levelMarks.gameObject);
@@ -121,15 +218,19 @@ namespace MonsterAttackTD
             if (level <= 1) return;
 
             const int o = SortOrder.Tower;
-            Color band = level >= 3 ? new Color(1f, 0.8f, 0.25f, 0.95f) : new Color(0.85f, 0.88f, 0.95f, 0.95f);
-            // A ring just inside the base (drawn as a slightly larger disc behind the turret).
+            // A band under the turret: bronze (2-3), silver (4-5), gold (6).
+            Color band = level >= 6 ? new Color(1f, 0.82f, 0.25f, 0.95f)
+                : level >= 4 ? new Color(0.85f, 0.88f, 0.95f, 0.95f)
+                : new Color(0.8f, 0.5f, 0.25f, 0.95f);
             SpriteFactory.Create("Band", levelMarks, SpriteFactory.Circle, band, o + 3, Vector3.zero, 0.44f);
             SpriteFactory.Create("BandInner", levelMarks, SpriteFactory.Circle, Color.Lerp(band, Color.black, 0.35f), o + 3, Vector3.zero, 0.36f);
-            for (int i = 0; i < level - 1; i++)
+            // One star per upgrade along the front edge.
+            int stars = level - 1;
+            for (int i = 0; i < stars; i++)
             {
-                float x = (i - (level - 2) / 2f) * 0.2f;
-                SpriteFactory.Create("PipBack", levelMarks, SpriteFactory.Circle, new Color(0.15f, 0.1f, 0.05f), o + 7, new Vector3(x, -0.4f), 0.17f);
-                var star = SpriteFactory.Create("Pip", levelMarks, SpriteFactory.Triangle, new Color(1f, 0.85f, 0.2f), o + 8, new Vector3(x, -0.4f), 0.13f);
+                float x = (i - (stars - 1) / 2f) * 0.16f;
+                SpriteFactory.Create("PipBack", levelMarks, SpriteFactory.Circle, new Color(0.15f, 0.1f, 0.05f), o + 8, new Vector3(x, -0.4f), 0.15f);
+                var star = SpriteFactory.Create("Pip", levelMarks, SpriteFactory.Triangle, new Color(1f, 0.85f, 0.2f), o + 9, new Vector3(x, -0.4f), 0.11f);
                 star.transform.localRotation = Quaternion.Euler(0, 0, 90f);
             }
         }

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Grunt
   m_EditorClassIdentifier: 
   displayName: Grunt
+  description: 'The basic monster. Slow and steady, and comes in big groups.'
   health: 40
   speed: 1
   goldOnKill: 5

@@ -77,7 +77,44 @@ namespace MonsterAttackTD
                 // Lose: slow sad descent.
                 { Sound.Lose, Make("Lose", 1.8f, (t, d) =>
                     Brass(t, 0f, 392f, 0.35f) + Brass(t, 0.4f, 311f, 0.35f) + Brass(t, 0.8f, 262f, 0.9f) + Brass(t, 0.8f, 196f, 0.9f) * 0.6f) },
+
+                // Sniper: a sharp crack of the longbow with a whistle.
+                { Sound.SniperShot, Make("SniperShot", 0.3f, (t, d) =>
+                    Noise() * Decay(t, 70f) * 0.7f + Sine(Sweep(t, 1400f, 700f, 0.25f)) * Decay(t, 9f) * 0.4f) },
+
+                // Trebuchet: a creaking wooden swing then a whoosh.
+                { Sound.BoulderThrow, Make("BoulderThrow", 0.55f, (t, d) =>
+                    Square(Sweep(t, 60f, 90f, 0.15f)) * Window(t, 0f, 0.12f) * Decay(t, 10f) * 0.3f
+                    + LowNoise(0.15f) * Mathf.Sin(Mathf.Clamp01(t / 0.5f) * Mathf.PI) * 0.6f) },
+
+                // Arcane bolt: a soft shimmering blip.
+                { Sound.MagicCast, Make("MagicCast", 0.3f, (t, d) =>
+                    (Sine(Sweep(t, 700f, 1400f, 0.25f)) * 0.6f + Sine(1800f * t + Mathf.Sin(t * 60f)) * 0.2f) * Decay(t, 9f)) },
+
+                // Fireball: a breathy roar.
+                { Sound.FireCast, Make("FireCast", 0.45f, (t, d) =>
+                    LowNoise(0.25f) * Mathf.Clamp01(t / 0.03f) * Decay(t, 6f) * 0.9f + Sine(Sweep(t, 220f, 120f, 0.4f)) * Decay(t, 8f) * 0.3f) },
+
+                // Lightning: crackling buzz.
+                { Sound.Zap, Make("Zap", 0.3f, (t, d) =>
+                    (Square(t * 95f) * 0.3f + Noise() * 0.6f) * (Mathf.Sin(t * 260f) > 0f ? 1f : 0.3f) * Decay(t, 10f)) },
+
+                // Water: a bloop then a splash.
+                { Sound.Splash, Make("Splash", 0.4f, (t, d) =>
+                    Sine(Sweep(t, 300f, 900f, 0.08f)) * Window(t, 0f, 0.08f) * 0.5f + LowNoise(0.4f) * Decay(Mathf.Max(0f, t - 0.05f), 9f) * 0.5f) },
+
+                // Boss warning: low drum hits under a deep, dissonant horn.
+                { Sound.BossWarning, Make("BossWarning", 2.6f, (t, d) =>
+                    Drum(t, 0f) + Drum(t, 0.45f) + Drum(t, 0.9f)
+                    + (Saw(98f * t) * 0.35f + Saw(104f * t) * 0.3f + Sine(49f * t) * 0.5f) * Mathf.Clamp01((t - 1.1f) / 0.2f) * Mathf.Clamp01((d - t) / 0.4f) * 0.6f) },
             };
+        }
+
+        static float Drum(float t, float start)
+        {
+            float u = t - start;
+            if (u < 0f || u > 0.5f) return 0f;
+            return (Mathf.Sin(2f * Mathf.PI * (70f * u - 40f * u * u)) * 0.9f + LowNoise(0.1f) * 0.4f) * Decay(u, 9f);
         }
 
         // ---------- Building blocks ----------

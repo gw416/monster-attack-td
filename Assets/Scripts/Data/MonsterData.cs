@@ -2,13 +2,15 @@ using UnityEngine;
 
 namespace MonsterAttackTD
 {
-    public enum MonsterLook { Grunt, Runner, Swarmling, Brute }
+    public enum MonsterLook { Grunt, Runner, Swarmling, Brute, Golem, King }
 
     /// <summary>Stats for one monster type. Health is scaled up each wave by the level.</summary>
     [CreateAssetMenu(menuName = "Monster Attack TD/Monster", fileName = "NewMonster")]
     public class MonsterData : ScriptableObject
     {
         public string displayName = "Monster";
+        [Tooltip("Shown in the Towers & Monsters guide.")]
+        [TextArea(2, 4)] public string description = "";
 
         [Header("Stats")]
         [Min(1)] public float health = 40f;
@@ -17,6 +19,8 @@ namespace MonsterAttackTD
         [Min(0)] public int goldOnKill = 5;
         [Tooltip("Lives the city loses if this monster reaches it.")]
         [Min(0)] public int livesLost = 1;
+        [Tooltip("Bosses get a big health bar at the top of the screen.")]
+        public bool isBoss;
 
         [Header("Look")]
         [Tooltip("Which built-in drawing to use when no sprite is set.")]

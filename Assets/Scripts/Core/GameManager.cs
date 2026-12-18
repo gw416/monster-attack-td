@@ -94,15 +94,55 @@ namespace MonsterAttackTD
 
         // ---------- Waves ----------
 
-        public bool CanStartWave => State == GameState.Building && WaveNumber < TotalWaves && !AtTitle;
+        public bool CanStartWave => State == GameState.Building && !AtTitle && (WaveNumber < TotalWaves || BossIncoming);
+
+        /// <summary>True between clearing the last wave and the final boss setting off.</summary>
+        public bool BossIncoming { get; private set; }
+        /// <summary>Seconds until the final boss sets off on its own.</summary>
+        public float BossCountdown { get; private set; }
+        /// <summary>True once the final boss wave has started.</summary>
+        public bool IsBossWave { get; private set; }
+        /// <summary>Fired when the final boss warning appears.</summary>
+        public event Action<string> BossWarning;
 
         public void StartWave()
         {
             if (!CanStartWave) return;
+            if (BossIncoming)
+            {
+                StartBossWave();
+                return;
+            }
             WaveNumber++;
             State = GameState.Fighting;
             Sfx.Play(Sound.WaveStart);
-            StartCoroutine(SpawnWave(level.waves[WaveNumber - 1], level.HealthMultiplier(WaveNumber)));
+            var wave = level.waves[WaveNumber - 1];
+            if (!string.IsNullOrEmpty(wave.announcement)) Announce?.Invoke(wave.announcement);
+            StartCoroutine(SpawnWave(wave, level.HealthMultiplier(WaveNumber)));
+        }
+
+        /// <summary>For tests and debugging: makes the next Start Wave begin wave 'number'.</summary>
+        public void SkipToWave(int number)
+        {
+            if (State != GameState.Building) return;
+            WaveNumber = Mathf.Clamp(number - 1, 0, TotalWaves - 1);
+        }
+
+        void StartBossWave()
+        {
+            BossIncoming = false;
+            IsBossWave = true;
+            State = GameState.Fighting;
+            Sfx.Play(Sound.WaveStart);
+            // The boss uses the last wave's health scaling.
+            StartCoroutine(SpawnWave(level.bossWave, level.HealthMultiplier(TotalWaves)));
+        }
+
+        void Update()
+        {
+            if (!BossIncoming || Paused || IsOver) return;
+            BossCountdown -= Time.deltaTime;
+            if (BossCountdown <= 0f) StartBossWave();
         }
 
         IEnumerator SpawnWave(WaveData wave, float healthMultiplier)
@@ -155,10 +195,25 @@ namespace MonsterAttackTD
         void CheckWaveCleared()
         {
             if (State != GameState.Fighting || spawning || monstersAlive > 0) return;
+            if (IsBossWave)
+            {
+                Win();
+                return;
+            }
             int bonus = level.WaveBonus(WaveNumber);
             Gold += bonus;
             if (WaveNumber >= TotalWaves)
             {
+                if (level.bossWave != null && level.bossWave.groups.Count > 0)
+                {
+                    State = GameState.Building;
+                    BossIncoming = true;
+                    BossCountdown = level.bossCountdown;
+                    Sfx.Play(Sound.BossWarning);
+                    BossWarning?.Invoke(level.bossWarning);
+                    Announce?.Invoke($"Wave {WaveNumber} cleared!  +{bonus} gold");
+                    return;
+                }
                 Win();
                 return;
             }

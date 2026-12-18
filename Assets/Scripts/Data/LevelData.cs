@@ -34,6 +34,16 @@ namespace MonsterAttackTD
         public List<TowerData> towers = new List<TowerData>();
         public List<WaveData> waves = new List<WaveData>();
 
+        [Header("Final boss")]
+        [Tooltip("Comes after the last wave is cleared. Leave empty for no final boss.")]
+        public WaveData bossWave;
+        public string bossWarning = "THE MONSTER KING HAS ARRIVED!";
+        [Tooltip("Seconds between the warning and the boss setting off (Start Wave sends it at once).")]
+        [Min(0)] public float bossCountdown = 12f;
+
+        [HideInInspector, Tooltip("Which round of built-in content this level has (used by the setup tool).")]
+        public int contentVersion;
+
         public int WaveBonus(int waveNumber) => waveBonusBase + waveBonusPerWave * waveNumber;
         public float HealthMultiplier(int waveNumber) => Mathf.Pow(1f + healthGrowthPerWave, Mathf.Max(0, waveNumber - 1));
     }

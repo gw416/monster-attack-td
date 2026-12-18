@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82611cbafc9a34718b22e9c8847fe0ca, type: 3}
+  m_Name: FinalBoss
+  m_EditorClassIdentifier: 
+  announcement: 
+  groups:
+  - monster: {fileID: 11400000, guid: fba7c44e225934b0d8451937a99588ed, type: 2}
+    count: 1
+    spacing: 1
+    delayBefore: 0

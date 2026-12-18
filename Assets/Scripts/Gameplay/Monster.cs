@@ -35,6 +35,20 @@ namespace MonsterAttackTD
         MonsterVisual visual;
         float hitFlash;
         float lastHitTime = -100f;
+        float slowAmount;
+        float slowUntil = -1f;
+        SpriteRenderer slowRing;
+
+        /// <summary>True while a slow (e.g. Wizard water) is in effect.</summary>
+        public bool IsSlowed => Time.time < slowUntil;
+        public float CurrentSpeed => Data.speed * (IsSlowed ? 1f - slowAmount : 1f);
+
+        /// <summary>Slows the monster by 'amount' (0.45 = 45% slower) for 'seconds'. The strongest slow wins.</summary>
+        public void ApplySlow(float amount, float seconds)
+        {
+            if (!IsSlowed || amount >= slowAmount) slowAmount = amount;
+            slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
+        }
 
         public void Init(MonsterData data, IReadOnlyList<Vector3> pathPoints, float healthMultiplier, float startOffset)
         {
@@ -58,8 +72,11 @@ namespace MonsterAttackTD
             sortingGroup.sortingOrder = SortOrder.Monster;
 
             visual = MonsterVisual.Create(transform, data);
+            slowRing = SpriteFactory.Create("Slowed", transform, SpriteFactory.Circle, new Color(0.35f, 0.7f, 1f, 0.5f), 9,
+                new Vector3(0, -0.3f * data.size), new Vector2(data.size * 1.2f, data.size * 0.45f));
+            slowRing.enabled = false;
 
-            float barWidth = Mathf.Max(0.5f, data.size);
+            float barWidth = BarWidth;
             var barPos = new Vector3(0, data.size * 0.5f + 0.14f);
             SpriteFactory.Create("HealthBack", transform, SpriteFactory.Square, new Color(0, 0, 0, 0.7f), 10,
                 barPos, new Vector2(barWidth + 0.04f, 0.11f));
@@ -67,6 +84,8 @@ namespace MonsterAttackTD
                 barPos, new Vector2(barWidth, 0.07f));
             healthFill = fill.transform;
         }
+
+        float BarWidth => Data.isBoss ? Mathf.Max(1f, Data.size * 1.2f) : Mathf.Max(0.5f, Data.size);
 
         void OnEnable() => Active.Add(this);
         void OnDisable() => Active.Remove(this);
@@ -77,7 +96,7 @@ namespace MonsterAttackTD
         {
             if (finished) return;
 
-            float step = Data.speed * Time.deltaTime;
+            float step = CurrentSpeed * Time.deltaTime;
             Vector3 dir = Vector3.right;
             while (step > 0f && nextPoint < path.Count)
             {
@@ -106,6 +125,8 @@ namespace MonsterAttackTD
             sideOffset = Vector3.MoveTowards(sideOffset, wanted, Data.speed * 1.5f * Time.deltaTime);
             transform.position = centre + sideOffset;
             visual.Face(dir);
+            visual.SetSpeedScale(IsSlowed ? 1f - slowAmount : 1f);
+            slowRing.enabled = IsSlowed;
 
             // Monsters further along draw on top; a monster that was just hit draws above everything.
             bool recentlyHit = Time.time - lastHitTime < HitHighlightTime;
@@ -136,7 +157,7 @@ namespace MonsterAttackTD
                 return;
             }
             float t = Mathf.Clamp01(Health / MaxHealth);
-            float fullWidth = Mathf.Max(0.5f, Data.size);
+            float fullWidth = BarWidth;
             healthFill.localScale = new Vector3(fullWidth * t, healthFill.localScale.y, 1f);
             healthFill.localPosition = new Vector3(-fullWidth * (1f - t) / 2f, healthFill.localPosition.y, 0f);
             healthFill.GetComponent<SpriteRenderer>().color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.3f, 0.9f, 0.3f), t);

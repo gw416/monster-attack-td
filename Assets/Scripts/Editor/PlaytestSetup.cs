@@ -26,28 +26,28 @@ namespace MonsterAttackTD.EditorTools
         {
             var archer = Tower("Archer", t =>
             {
-                t.displayName = "Archer"; t.role = "Cheap all-rounder";
-                t.cost = 50; t.damage = 10; t.range = 3; t.fireRate = 1f; t.splashRadius = 0;
+                t.displayName = "Archer"; t.description = "Steady arrows at one monster at a time. Cheap, quick to build and a good all-rounder."; t.role = "Cheap all-rounder";
+                t.cost = 50; t.damage = 10; t.range = 2.5f; t.fireRate = 1f; t.splashRadius = 0;
                 t.projectileSpeed = 12; t.projectileSize = 0.12f; t.projectileColor = new Color(1f, 0.95f, 0.8f);
                 t.baseColor = new Color32(0x7A, 0x52, 0x2E, 0xFF); t.topColor = new Color32(0xE2, 0xB8, 0x6A, 0xFF);
             });
             var cannon = Tower("Cannon", t =>
             {
-                t.displayName = "Cannon"; t.role = "Groups of enemies (splash damage)";
+                t.displayName = "Cannon"; t.description = "Slow explosive shells that hurt every monster within 1 tile of where they land. Great against packs."; t.role = "Groups of enemies (splash damage)";
                 t.look = TowerLook.Cannon;
-                t.cost = 100; t.damage = 25; t.range = 2.5f; t.fireRate = 0.5f; t.splashRadius = 1f;
+                t.cost = 100; t.damage = 25; t.range = 2f; t.fireRate = 0.5f; t.splashRadius = 1f;
                 t.projectileSpeed = 7; t.projectileSize = 0.22f; t.projectileColor = new Color(0.1f, 0.1f, 0.1f);
                 t.baseColor = new Color32(0x4A, 0x4D, 0x55, 0xFF); t.topColor = new Color32(0x2A, 0x2C, 0x33, 0xFF);
             });
 
             var grunt = Monster("Grunt", m =>
             {
-                m.displayName = "Grunt"; m.health = 40; m.speed = 1f; m.goldOnKill = 5; m.livesLost = 1;
+                m.displayName = "Grunt"; m.description = "The basic monster. Slow and steady, and comes in big groups."; m.health = 40; m.speed = 1f; m.goldOnKill = 5; m.livesLost = 1;
                 m.color = new Color32(0xB8, 0x43, 0x3A, 0xFF); m.size = 0.5f;
             });
             var runner = Monster("Runner", m =>
             {
-                m.displayName = "Runner"; m.look = MonsterLook.Runner; m.health = 25; m.speed = 2f; m.goldOnKill = 6; m.livesLost = 1;
+                m.displayName = "Runner"; m.description = "Twice as fast as a Grunt but fragile. Catches up with the pack."; m.look = MonsterLook.Runner; m.health = 25; m.speed = 2f; m.goldOnKill = 6; m.livesLost = 1;
                 m.color = new Color32(0xF0, 0xA8, 0x30, 0xFF); m.size = 0.38f;
             });
 
@@ -83,11 +83,102 @@ namespace MonsterAttackTD.EditorTools
                 l.waves = waves;
             });
 
+            ApplyRound3(level, archer, cannon, grunt, runner);
+
             // Save first: creating a new scene unloads unsaved in-memory assets.
             AssetDatabase.SaveAssets();
             CreateScene(AssetDatabase.GetAssetPath(level));
             AssetDatabase.SaveAssets();
             Debug.Log("[PlaytestSetup] Playtest content ready.");
+        }
+
+        /// <summary>
+        /// Round 3 content: Sniper, Trebuchet and Wizard towers, the Golem mini boss and the Monster King,
+        /// and 15 waves. Runs once per level (tracked by LevelData.contentVersion), so later tuning is kept.
+        /// </summary>
+        static void ApplyRound3(LevelData level, TowerData archer, TowerData cannon, MonsterData grunt, MonsterData runner)
+        {
+            if (level.contentVersion >= 3) return;
+
+            var sniper = Tower("Sniper", t =>
+            {
+                t.displayName = "Sniper"; t.description = "Huge hits from very far away, but only one shot every 4 seconds. Aims at the strongest monster first."; t.role = "Long range, heavy hits, very slow";
+                t.look = TowerLook.Sniper; t.defaultTargeting = TargetMode.Strongest;
+                t.cost = 125; t.damage = 70; t.range = 6.5f; t.fireRate = 0.25f;
+                t.projectileSpeed = 28; t.projectileSize = 0.12f; t.projectileColor = new Color(1f, 0.97f, 0.85f);
+                t.baseColor = new Color(0.45f, 0.33f, 0.2f); t.topColor = new Color(0.3f, 0.5f, 0.25f);
+            });
+            var trebuchet = Tower("Trebuchet", t =>
+            {
+                t.displayName = "Trebuchet"; t.description = "Hurls a boulder that rolls in a straight line, hitting every monster on its path once."; t.role = "Boulders roll in a line, hitting every monster on the way";
+                t.look = TowerLook.Trebuchet;
+                t.cost = 200; t.damage = 40; t.range = 5f; t.fireRate = 0.3f; t.pierce = true; t.pierceWidth = 0.5f;
+                t.projectileSpeed = 5.5f; t.projectileSize = 0.3f; t.projectileColor = new Color(0.55f, 0.52f, 0.5f);
+                t.baseColor = new Color(0.6f, 0.42f, 0.22f); t.topColor = new Color(0.45f, 0.3f, 0.15f);
+            });
+            var wizard = Tower("Wizard", t =>
+            {
+                t.displayName = "Wizard"; t.description = "Magic bolts. Unlock Fire (huge hits on one monster), Lightning (jumps between nearby monsters) or Water (a 4 s puddle that slows). Each school levels up 3 times."; t.role = "Magic: unlock and level up Fire, Lightning and Water";
+                t.look = TowerLook.Wizard; t.hasElements = true;
+                t.cost = 250; t.damage = 18; t.range = 3f; t.fireRate = 1f;
+                t.projectileSpeed = 9; t.projectileSize = 0.16f; t.projectileColor = new Color(0.8f, 0.6f, 1f);
+                t.baseColor = new Color(0.42f, 0.4f, 0.55f); t.topColor = new Color(0.4f, 0.25f, 0.75f);
+            });
+
+            var golem = Monster("Golem", m =>
+            {
+                m.displayName = "Golem"; m.description = "Mini boss on waves 5, 10 and 15, tougher each time. Very slow with a lot of health. Upgrade your towers before it comes."; m.look = MonsterLook.Golem; m.isBoss = true;
+                m.health = 500; m.speed = 0.5f; m.goldOnKill = 75; m.livesLost = 5;
+                m.color = new Color(0.55f, 0.52f, 0.48f); m.size = 0.95f;
+            });
+            var king = Monster("MonsterKing", m =>
+            {
+                m.displayName = "Monster King"; m.description = "The final boss. Marches alone after wave 15. If he reaches your city, it falls, however many lives you have left."; m.look = MonsterLook.King; m.isBoss = true;
+                m.health = 2200; m.speed = 0.32f; m.goldOnKill = 0; m.livesLost = 999;
+                m.color = new Color(0.45f, 0.15f, 0.55f); m.size = 1.35f;
+            });
+
+            SpawnGroup G(int n, float gap, float delay = 0f) => new SpawnGroup { monster = grunt, count = n, spacing = gap, delayBefore = delay };
+            SpawnGroup R(int n, float gap, float delay = 0f) => new SpawnGroup { monster = runner, count = n, spacing = gap, delayBefore = delay };
+            SpawnGroup Golem(float delay) => new SpawnGroup { monster = golem, count = 1, spacing = 1f, delayBefore = delay };
+
+            level.waves = new List<WaveData>
+            {
+                SetWave(1, null, G(8, 0.8f)),
+                SetWave(2, null, G(12, 0.8f)),
+                SetWave(3, null, G(6, 0.8f), R(6, 0.8f, 1f)),
+                SetWave(4, null, R(8, 0.5f), G(10, 0.6f, 1f)),
+                SetWave(5, "A Golem approaches! Point your strongest towers at it.", G(10, 0.7f), Golem(1.5f)),
+                SetWave(6, null, R(12, 0.45f), G(8, 0.6f)),
+                SetWave(7, null, G(16, 0.55f), R(8, 0.45f)),
+                SetWave(8, "Runners! Lots of them.", R(20, 0.35f)),
+                SetWave(9, null, G(18, 0.5f), R(12, 0.4f)),
+                SetWave(10, "A stronger Golem approaches!", G(12, 0.5f), R(10, 0.4f), Golem(1f)),
+                SetWave(11, null, G(24, 0.45f)),
+                SetWave(12, null, R(16, 0.35f), G(16, 0.45f)),
+                SetWave(13, null, R(15, 0.3f), R(15, 0.3f, 2f), G(10, 0.45f)),
+                SetWave(14, null, G(25, 0.4f), R(20, 0.3f)),
+                SetWave(15, "The mightiest Golem leads the last wave!", G(20, 0.4f), R(20, 0.3f), Golem(1f)),
+            };
+            level.bossWave = Asset<WaveData>($"{DataRoot}/Waves/FinalBoss.asset", w => { });
+            level.bossWave.groups = new List<SpawnGroup> { new SpawnGroup { monster = king, count = 1, spacing = 1f } };
+            level.bossWarning = "THE MONSTER KING HAS ARRIVED!";
+            level.bossCountdown = 12f;
+            EditorUtility.SetDirty(level.bossWave);
+
+            level.towers = new List<TowerData> { archer, cannon, sniper, trebuchet, wizard };
+            level.contentVersion = 3;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Creates the wave asset if needed and sets its monsters (used by content updates only).</summary>
+        static WaveData SetWave(int number, string announcement, params SpawnGroup[] groups)
+        {
+            var wave = Asset<WaveData>($"{DataRoot}/Waves/Wave{number:00}.asset", w => { });
+            wave.announcement = announcement;
+            wave.groups = new List<SpawnGroup>(groups);
+            EditorUtility.SetDirty(wave);
+            return wave;
         }
 
         static void CreateScene(string levelPath)

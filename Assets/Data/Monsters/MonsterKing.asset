@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da8c29e677fab48a6bdf240fa9102785, type: 3}
+  m_Name: MonsterKing
+  m_EditorClassIdentifier: 
+  displayName: Monster King
+  description: 'The final boss. Marches alone after wave 15. If he reaches your city, it falls, however many lives you have left.'
+  health: 2200
+  speed: 0.32
+  goldOnKill: 0
+  livesLost: 999
+  isBoss: 1
+  look: 5
+  sprite: {fileID: 0}
+  color: {r: 0.45, g: 0.15, b: 0.55, a: 1}
+  size: 1.35

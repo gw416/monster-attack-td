@@ -10,7 +10,7 @@ namespace MonsterAttackTD
     /// The whole on-screen UI, built in code for the prototype: gold and lives, wave counter,
     /// tower bar, Start Wave, pause and 2x, the selected tower panel, and the win and lose screens.
     /// </summary>
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.12f, 0.88f);
         static readonly Color ButtonColor = new Color(0.22f, 0.26f, 0.34f, 1f);
@@ -37,6 +37,15 @@ namespace MonsterAttackTD
         Text muteLabel;
         GameObject topBar, bottomBar;
         GameObject titleOverlay, howToPanel;
+        GameObject elementPanel;
+        readonly List<(MagicElement element, Button use, Image useImage, Text useLabel, Button upgrade, Text upgradeText)> elementRows =
+            new List<(MagicElement, Button, Image, Text, Button, Text)>();
+        GameObject bossBar;
+        Text bossName;
+        RectTransform bossFill;
+        GameObject bossBanner;
+        Text bossBannerTitle, bossBannerCountdown;
+        Text startWaveLabel;
         TitleParade parade;
         Text sellLabel;
         Text targetLabel;
@@ -55,6 +64,8 @@ namespace MonsterAttackTD
             BuildTopBar();
             BuildBottomBar();
             BuildSelectedPanel();
+            BuildElementPanel();
+            BuildBossUI();
             BuildWorldLabels();
             BuildToast();
             BuildPauseOverlay();
@@ -66,6 +77,7 @@ namespace MonsterAttackTD
 
         void OnDestroy()
         {
+            ReleaseGuide();
             if (gm != null)
             {
                 gm.Announce -= ShowToast;
@@ -75,6 +87,12 @@ namespace MonsterAttackTD
 
         void Update()
         {
+            if (GuideOpen)
+            {
+                var k = Keyboard.current;
+                if (k != null && k.escapeKey.wasPressedThisFrame) CloseGuide();
+                if (!gm.AtTitle && !gm.Paused) CloseGuide(); // the guide belongs to the title and pause screens
+            }
             bool atTitle = gm.AtTitle;
             titleOverlay.SetActive(atTitle);
             topBar.SetActive(!atTitle);
@@ -84,7 +102,7 @@ namespace MonsterAttackTD
             if (atTitle)
             {
                 var kb = Keyboard.current;
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) StartGame();
+                if (!GuideOpen && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) StartGame();
                 selectedPanel.SetActive(false);
                 pauseOverlay.SetActive(false);
                 return;
@@ -95,10 +113,14 @@ namespace MonsterAttackTD
 
             goldText.text = $"Gold  {gm.Gold}";
             livesText.text = $"Lives  {gm.Lives}";
-            waveText.text = $"Wave {Mathf.Max(gm.WaveNumber, 0)} of {gm.TotalWaves}";
-            phaseText.text = gm.State == GameState.Fighting ? "Monsters incoming!"
+            waveText.text = gm.IsBossWave ? "<color=#FF6060>FINAL BOSS</color>" : $"Wave {Mathf.Max(gm.WaveNumber, 0)} of {gm.TotalWaves}";
+            phaseText.text = gm.IsBossWave ? "Stop the Monster King!"
+                : gm.BossIncoming ? "The boss is coming..."
+                : gm.State == GameState.Fighting ? "Monsters incoming!"
                 : gm.State == GameState.Building ? (gm.WaveNumber == 0 ? "Build your defenses" : "Build phase")
                 : "";
+            startWaveLabel.text = gm.BossIncoming ? "Face the Boss  [Space]" : "Start Wave  [Space]";
+            UpdateBossUI();
 
             startWaveButton.interactable = gm.CanStartWave && !gm.Paused;
             fastLabel.text = gm.FastForward ? "2x  [F]" : "1x  [F]";
@@ -117,14 +139,15 @@ namespace MonsterAttackTD
                 selectedText.text = $"{sel.Data.displayName}  <color=#FFD54D>Lv {sel.Level}/{sel.Data.maxLevel}</color>\n<size=20>Damage {sel.Damage:0.#}  Range {sel.Range:0.#}  Rate {sel.Data.fireRate:0.##}/s</size>";
                 if (sel.CanUpgrade)
                 {
-                    float next = sel.Data.DamageAt(sel.Level + 1);
-                    upgradeLabel.text = $"Upgrade  [U]\n<size=20><color=#FFD54D>{sel.Data.UpgradeCost} gold</color>  dmg {next:0.#}</size>";
+                    float next = sel.Data.DamageAt(sel.Level + 1) * (sel.Damage / Mathf.Max(0.0001f, sel.BaseDamage));
+                    upgradeLabel.text = $"Upgrade  [U]\n<size=20><color=#FFD54D>{sel.UpgradeCost} gold</color>  dmg {next:0.#}</size>";
                 }
                 else upgradeLabel.text = "Max level";
                 upgradeButton.interactable = gm.Build.CanUpgradeSelected;
                 sellLabel.text = $"Sell  +{gm.Build.SellValue(sel)}";
                 targetLabel.text = $"<size=18>TARGET  [T]</size>\n{sel.Targeting}";
             }
+            UpdateElementPanel(sel);
 
             RefreshWorldLabels();
             cityLabelText.text = $"YOUR CITY  <color=#FF8080>♥ {gm.Lives}</color>";
@@ -192,29 +215,24 @@ namespace MonsterAttackTD
             for (int i = 0; i < gm.Level.towers.Count; i++)
             {
                 var data = gm.Level.towers[i];
-                var button = MakeButton(data.displayName, bar, $"{data.displayName}  [{i + 1}]\n<color=#FFD54D>{data.cost} gold</color>", 24,
+                var button = MakeButton(data.displayName, bar, $"{data.displayName}  [{i + 1}]\n<color=#FFD54D>{data.cost} gold</color>", 22,
                     () => gm.Build.TogglePlacing(data), out _);
                 var rt = button.GetComponent<RectTransform>();
-                Place(rt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 64, 0), new Vector2(200, 76));
+                Place(rt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 58, 0), new Vector2(190, 76));
 
                 // Little coloured swatch so the button matches the tower on the map.
                 var swatch = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
                 swatch.transform.SetParent(rt, false);
                 swatch.GetComponent<Image>().color = data.topColor;
-                Place(swatch.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(48, 48));
+                Place(swatch.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(44, 44));
 
                 towerButtons.Add((button, button.image, data));
-                x += 64 + 200 + 24;
+                x += 58 + 190 + 16;
             }
 
-            startWaveButton = MakeButton("Start Wave", bar, "Start Wave  [Space]", 30, () => gm.StartWave(), out _);
+            startWaveButton = MakeButton("Start Wave", bar, "Start Wave  [Space]", 30, () => gm.StartWave(), out startWaveLabel);
             startWaveButton.image.color = new Color(0.2f, 0.55f, 0.3f);
             Place(startWaveButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(340, 76));
-
-            var hint = Label("Hint", bar, 18, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
-            hint.text = "Click a placed tower to upgrade it, change its target or sell it.  Right-click or Esc cancels.  Hold Shift to place several.";
-            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(120, 0), new Vector2(-1240, 0));
         }
 
         void BuildSelectedPanel()
@@ -295,6 +313,8 @@ namespace MonsterAttackTD
             Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(800, 100));
             var resume = MakeButton("Resume", overlay, "Resume  [P]", 32, () => gm.SetPaused(false), out _);
             Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(300, 80));
+            var guide = MakeButton("Towers And Monsters", overlay, "Towers & Monsters", 28, OpenGuide, out _);
+            Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(300, 70));
             pauseOverlay.SetActive(false);
         }
 
@@ -331,6 +351,112 @@ namespace MonsterAttackTD
             }
         }
 
+        // ---------- Wizard magic ----------
+
+        void BuildElementPanel()
+        {
+            var panel = Panel("Magic Schools", transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 216), new Vector2(990, 86), PanelColor);
+            elementPanel = panel.gameObject;
+            var head = Label("Heading", panel, 20, TextAnchor.MiddleLeft, new Color(1, 1, 1, 0.7f));
+            head.text = "MAGIC\nclick to use";
+            Place(head.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(120, 0));
+
+            var elements = new[] { MagicElement.Fire, MagicElement.Lightning, MagicElement.Water };
+            for (int i = 0; i < elements.Length; i++)
+            {
+                var e = elements[i];
+                float x = 150 + i * 280;
+                var use = MakeButton(e + " Use", panel, e.ToString(), 24, () => gm.Build.UseSelectedElement(e), out var useLabel);
+                Place(use.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(150, 66));
+                var up = MakeButton(e + " Upgrade", panel, "", 20, () => gm.Build.UpgradeSelectedElement(e), out var upLabel);
+                up.image.color = new Color(0.25f, 0.45f, 0.65f);
+                Place(up.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 156, 0), new Vector2(110, 66));
+                elementRows.Add((e, use, use.image, useLabel, up, upLabel));
+            }
+            elementPanel.SetActive(false);
+        }
+
+        void UpdateElementPanel(Tower sel)
+        {
+            bool show = sel != null && sel.Data.hasElements && !gm.IsOver;
+            elementPanel.SetActive(show);
+            if (!show) return;
+            foreach (var (e, use, useImage, useLabel, up, upText) in elementRows)
+            {
+                int lvl = sel.ElementLevel(e);
+                Color c = ElementColors.Of(e);
+                bool active = sel.Element == e;
+                use.interactable = lvl > 0;
+                useImage.color = active ? Color.Lerp(c, Color.black, 0.25f) : (lvl > 0 ? Color.Lerp(c, Color.black, 0.65f) : ButtonColor);
+                useLabel.text = lvl == 0 ? $"{e}\n<size=18>locked</size>"
+                    : $"{(active ? "<b>" : "")}{e}{(active ? "</b>" : "")}\n<size=18>Lv {lvl}/{sel.Data.elementMaxLevel}{(active ? "  in use" : "")}</size>";
+                if (sel.CanUpgradeElement(e))
+                {
+                    upText.text = $"{(lvl == 0 ? "Unlock" : "Level up")}\n<color=#FFD54D>{sel.ElementUpgradeCost(e)}g</color>";
+                    up.interactable = gm.Build.CanUpgradeElement(e);
+                }
+                else
+                {
+                    upText.text = "Max";
+                    up.interactable = false;
+                }
+            }
+        }
+
+        // ---------- Boss ----------
+
+        void BuildBossUI()
+        {
+            // Big health bar for any boss on the map (Golems and the Monster King).
+            var bar = Panel("Boss Bar", transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(760, 56), new Color(0, 0, 0, 0.75f));
+            bossBar = bar.gameObject;
+            bossName = Label("Name", bar, 22, TextAnchor.UpperCenter, new Color(1f, 0.75f, 0.6f));
+            Place(bossName.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(0, 26));
+            var back = Panel("Back", bar, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-24, 18), new Color(0.25f, 0.05f, 0.05f, 1f));
+            bossFill = Panel("Fill", back, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero, new Color(0.9f, 0.2f, 0.15f, 1f));
+            bossBar.SetActive(false);
+
+            // The final boss warning banner.
+            var banner = Panel("Boss Warning", transform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(0, 220), new Color(0.35f, 0.02f, 0.02f, 0.85f));
+            banner.GetComponent<Image>().raycastTarget = false;
+            bossBanner = banner.gameObject;
+            bossBannerTitle = Label("Title", banner, 72, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.3f));
+            bossBannerTitle.fontStyle = FontStyle.Bold;
+            var o = bossBannerTitle.gameObject.AddComponent<Outline>();
+            o.effectColor = Color.black;
+            o.effectDistance = new Vector2(3, -3);
+            Place(bossBannerTitle.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(0, 100));
+            bossBannerCountdown = Label("Countdown", banner, 30, TextAnchor.MiddleCenter, Color.white);
+            Place(bossBannerCountdown.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -55), new Vector2(0, 50));
+            bossBanner.SetActive(false);
+            gm.BossWarning += msg => bossBannerTitle.text = msg;
+        }
+
+        void UpdateBossUI()
+        {
+            Monster boss = null;
+            foreach (var m in Monster.Active)
+                if (m.IsAlive && m.Data.isBoss && (boss == null || m.Health > boss.Health)) boss = m;
+            bossBar.SetActive(boss != null);
+            if (boss != null)
+            {
+                bossName.text = $"{boss.Data.displayName.ToUpper()}   {Mathf.CeilToInt(boss.Health)} / {Mathf.CeilToInt(boss.MaxHealth)}";
+                bossFill.anchorMax = new Vector2(Mathf.Clamp01(boss.Health / boss.MaxHealth), 1f);
+            }
+
+            // The banner shows through the countdown, then for 3 seconds after the boss sets off.
+            float now = Time.time;
+            if (!gm.IsBossWave) bossWaveStart = -1f;
+            else if (bossWaveStart < 0f) bossWaveStart = now;
+            bossBanner.SetActive(gm.BossIncoming || (gm.IsBossWave && !gm.IsOver && now - bossWaveStart < 3f));
+            if (gm.BossIncoming)
+                bossBannerCountdown.text = $"It sets off in {Mathf.CeilToInt(gm.BossCountdown)}...   Upgrade now, or press Space to face it.";
+            else if (gm.IsBossWave)
+                bossBannerCountdown.text = "It marches on your city alone. Stop it!";
+        }
+
+        float bossWaveStart = -1f;
+
         // ---------- Title screen ----------
 
         void BuildTitle()
@@ -364,9 +490,11 @@ namespace MonsterAttackTD
             Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 96));
 
             var how = MakeButton("How To Play", overlay, "How to Play", 30, () => howToPanel.SetActive(true), out _);
-            Place(how.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-115, -240), new Vector2(210, 64));
+            Place(how.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270, -240), new Vector2(230, 64));
+            var guide = MakeButton("Towers And Monsters", overlay, "Towers & Monsters", 30, OpenGuide, out _);
+            Place(guide.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -240), new Vector2(290, 64));
             var quit = MakeButton("Quit", overlay, "Quit", 30, gm.Quit, out _);
-            Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(115, -240), new Vector2(210, 64));
+            Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -240), new Vector2(230, 64));
 
             var hint = Label("Hint", overlay, 22, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
             hint.text = "Press Enter to play";
@@ -379,24 +507,26 @@ namespace MonsterAttackTD
 
         void BuildHowTo(Transform overlay)
         {
-            var box = Panel("How To Play", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 700), new Color(0.08f, 0.09f, 0.12f, 0.97f));
+            var box = Panel("How To Play", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240, 820), new Color(0.08f, 0.09f, 0.12f, 0.97f));
             howToPanel = box.gameObject;
             var head = Label("Heading", box, 56, TextAnchor.MiddleCenter, new Color(1f, 0.6f, 0.25f));
             head.text = "How to Play";
             Place(head.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(0, 70));
 
-            var body = Label("Body", box, 28, TextAnchor.UpperLeft, Color.white);
+            var body = Label("Body", box, 25, TextAnchor.UpperLeft, Color.white);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.lineSpacing = 1.15f;
             body.text =
                 "Monsters leave the cave and march along the path to <b>your city</b>. Each one that gets in costs lives. Lose them all and the city falls.\n\n" +
-                "• <b>Build:</b> pick a tower in the bottom bar (or press 1, 2) and click a grass tile.\n" +
+                "• <b>Build:</b> pick a tower in the bottom bar (or press 1 to 5) and click a grass tile.\n" +
                 "• <b>Fight:</b> press <b>Start Wave</b> (Space). Towers fire on their own.\n" +
                 "• <b>Earn:</b> every kill pays gold, and clearing a wave pays a bonus.\n" +
-                "• <b>Improve:</b> click a tower to <b>upgrade</b> it (U), change its <b>target</b> (T), or <b>sell</b> it.\n\n" +
-                "<color=#E2B86A>Archer</color>: cheap, steady single shots.    <color=#9AA0AA>Cannon</color>: slow, hits groups.\n" +
-                "<color=#F07070>Grunts</color> are tough.    <color=#F0A830>Runners</color> are fast.\n\n" +
-                "P pauses, F toggles 2x speed, M mutes.";
+                "• <b>Improve:</b> click a tower to <b>upgrade</b> it up to 5 times (U), change its <b>target</b> (T), or <b>sell</b> it.\n\n" +
+                "<color=#E2B86A>Archer</color> steady shots.  <color=#9AA0AA>Cannon</color> hits groups.  <color=#7BC67B>Sniper</color> long range, slow, heavy.\n" +
+                "<color=#C8A070>Trebuchet</color> boulders roll through every monster in a line.\n" +
+                "<color=#B08CFF>Wizard</color> unlock and level up Fire, Lightning (chains) or Water (slowing puddles).\n" +
+                "Golems guard waves 5, 10 and 15. After wave 15 the <color=#FF6060>Monster King</color> comes for your city.\n\n" +
+                "P pauses, F toggles 2x speed, M mutes. See <b>Towers & Monsters</b> for every stat.";
             Place(body.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -240));
 
             var back = MakeButton("Back", box, "Back", 30, () => howToPanel.SetActive(false), out _);
@@ -407,6 +537,7 @@ namespace MonsterAttackTD
         void StartGame()
         {
             howToPanel.SetActive(false);
+            CloseGuide();
             gm.CloseTitle();
         }
 

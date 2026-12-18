@@ -14,8 +14,8 @@ namespace MonsterAttackTD.Tests
     /// </summary>
     public class PlaythroughTests
     {
-        const float Speed = 12f;
-        const float TimeoutSeconds = 240f;
+        const float Speed = 16f;
+        const float TimeoutSeconds = 600f;
 
         [UnitySetUp]
         public IEnumerator LoadScene()
@@ -45,6 +45,18 @@ namespace MonsterAttackTD.Tests
             Assert.Greater(Object.FindObjectsByType<ParadeWalker>(FindObjectsSortMode.None).Length, 0, "Title parade should be walking");
             TakeScreenshot("playtest-title.png");
 
+            // The Towers & Monsters guide opens from the title.
+            var hud = Object.FindFirstObjectByType<Hud>();
+            hud.OpenGuide();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(hud.GuideOpen);
+            int cards = GameObject.Find("Towers and Monsters").GetComponentsInChildren<UnityEngine.UI.RawImage>().Length;
+            Assert.AreEqual(gm.Level.towers.Count + 4, cards, "One portrait for each tower and each of the 4 monsters");
+            TakeScreenshot("playtest-guide.png");
+            hud.CloseGuide();
+            Assert.IsFalse(hud.GuideOpen);
+
             gm.CloseTitle();
             yield return null;
             Assert.IsFalse(gm.AtTitle);
@@ -59,29 +71,33 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
-        public IEnumerator Upgrades_CostAndDamageFollowTheDesignDoc()
+        public IEnumerator Upgrades_FiveLevelsWithRisingCosts()
         {
             var gm = GameManager.Instance;
             var archer = gm.Level.towers[0];
-            gm.AddGold(1000);
+            gm.AddGold(5000);
             int gold = gm.Gold;
             var tower = gm.Build.TryPlace(archer, BestBuildSpots(gm)[0]);
             gm.Build.SelectTower(tower);
             Assert.AreEqual(1, tower.Level);
             Assert.AreEqual(archer.damage, tower.Damage, 0.001f);
 
-            int upgradeCost = Mathf.RoundToInt(archer.cost * 0.75f);
+            int spent = archer.cost;
+            for (int upgrade = 1; upgrade <= 5; upgrade++)
+            {
+                int expectedCost = Mathf.RoundToInt(archer.cost * (0.6f + 0.2f * (upgrade - 1)));
+                Assert.AreEqual(expectedCost, tower.UpgradeCost, $"Cost of upgrade {upgrade}");
+                gm.Build.UpgradeSelected();
+                spent += expectedCost;
+                Assert.AreEqual(upgrade + 1, tower.Level);
+                Assert.AreEqual(archer.damage * (1f + 0.4f * upgrade), tower.Damage, 0.001f, $"Damage after upgrade {upgrade}");
+                Assert.AreEqual(archer.range + 0.5f * upgrade, tower.Range, 0.001f, $"Each upgrade makes the range circle 1 tile wider (upgrade {upgrade})");
+            }
             gm.Build.UpgradeSelected();
-            Assert.AreEqual(2, tower.Level);
-            Assert.AreEqual(archer.damage * 1.5f, tower.Damage, 0.001f);
-            gm.Build.UpgradeSelected();
-            Assert.AreEqual(3, tower.Level);
-            Assert.AreEqual(archer.damage * 2f, tower.Damage, 0.001f);
-            gm.Build.UpgradeSelected();
-            Assert.AreEqual(3, tower.Level, "Level 3 is the maximum");
-            Assert.AreEqual(gold - archer.cost - 2 * upgradeCost, gm.Gold);
+            Assert.AreEqual(6, tower.Level, "Five upgrades is the maximum");
+            Assert.AreEqual(2.5f, archer.range, 0.001f, "Archers start with a smaller range");
+            Assert.AreEqual(gold - spent, gm.Gold);
 
-            int spent = archer.cost + 2 * upgradeCost;
             gm.Build.SellSelected();
             yield return null;
             Assert.AreEqual(gold - spent + Mathf.RoundToInt(spent * 0.7f), gm.Gold, "Selling refunds 70% of everything spent");
@@ -123,57 +139,121 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
-        public IEnumerator GoodDefense_WinsAllWaves()
+        [Timeout(900000)]
+        public IEnumerator GoodDefense_BeatsAllWavesAndTheBoss()
         {
             var gm = GameManager.Instance;
             gm.TestSpeedMultiplier = Speed;
             gm.ApplyTimeScale();
-
-            var spots = BestBuildSpots(gm);
-            int spotIndex = 0;
-            bool screenshotTaken = false;
+            var bot = new Bot(gm);
+            bool shot3 = false, shotBoss = false, shotWarning = false;
             float start = Time.realtimeSinceStartup;
+            int lastWave = 0;
 
             while (!gm.IsOver && Time.realtimeSinceStartup - start < TimeoutSeconds)
             {
-                // Spend all gold between waves: alternate Archers and Cannons on the best spots.
                 if (gm.State == GameState.Building)
                 {
-                    while (spotIndex < spots.Count)
+                    bot.Spend();
+                    if (gm.BossIncoming && !shotWarning)
                     {
-                        var tower = gm.Level.towers[spotIndex % 3 == 2 ? 1 : 0];
-                        if (!gm.CanAfford(tower.cost)) break;
-                        var placed = gm.Build.TryPlace(tower, spots[spotIndex]);
-                        Assert.IsNotNull(placed, $"Could not place {tower.displayName} at {spots[spotIndex]}");
-                        // Upgrade the first towers once there's spare gold, to exercise upgrades in a real game.
-                        if (spotIndex == 4 && gm.CanAfford(placed.Data.UpgradeCost))
-                        {
-                            gm.Build.SelectTower(placed);
-                            gm.Build.UpgradeSelected();
-                        }
-                        spotIndex++;
+                        yield return null;
+                        TakeScreenshot("playtest-boss-warning.png");
+                        shotWarning = true;
                     }
                     gm.StartWave();
                 }
-
-                if (!screenshotTaken && gm.WaveNumber == 3 && Monster.Active.Count >= 6)
+                if (gm.WaveNumber != lastWave)
                 {
-                    // Show the selected-tower panel in the shot.
-                    var shown = Object.FindObjectsByType<Tower>(FindObjectsSortMode.None).OrderByDescending(t => t.Level).First();
-                    gm.Build.SelectTower(shown);
-                    gm.Build.CycleSelectedTargeting(2);
+                    lastWave = gm.WaveNumber;
+                    Debug.Log($"[Playthrough] Wave {gm.WaveNumber} started: lives {gm.Lives}, gold {gm.Gold}, towers {bot.Towers.Count}, levels {string.Join(",", bot.Towers.Select(t => t.Level))}");
+                }
+
+                if (!shot3 && gm.WaveNumber == 10 && Monster.Active.Any(m => m.Data.isBoss))
+                {
+                    var wizard = bot.Towers.FirstOrDefault(t => t.Data.hasElements) ?? bot.Towers[0];
+                    gm.Build.SelectTower(wizard);
                     yield return null;
-                    TakeScreenshot("playtest-wave3.png");
+                    TakeScreenshot("playtest-wave10.png");
                     gm.Build.ClearSelection();
-                    screenshotTaken = true;
+                    shot3 = true;
+                }
+                if (!shotBoss && gm.IsBossWave && Monster.Active.Count > 0)
+                {
+                    yield return new WaitForSeconds(6f);
+                    TakeScreenshot("playtest-boss.png");
+                    shotBoss = true;
                 }
                 yield return null;
             }
 
-            Debug.Log($"[Playthrough] Ended in state {gm.State} at wave {gm.WaveNumber}/{gm.TotalWaves}, lives {gm.Lives}, gold {gm.Gold}, towers {spotIndex}.");
-            Assert.AreEqual(GameState.Won, gm.State, $"Expected a win; lives {gm.Lives}, wave {gm.WaveNumber}");
+            Debug.Log($"[Playthrough] Ended in state {gm.State} at wave {gm.WaveNumber}/{gm.TotalWaves} (boss wave {gm.IsBossWave}), lives {gm.Lives}, gold {gm.Gold}, towers {bot.Towers.Count}.");
+            Assert.AreEqual(GameState.Won, gm.State, $"Expected a win; lives {gm.Lives}, wave {gm.WaveNumber}, boss wave {gm.IsBossWave}");
             yield return null;
             TakeScreenshot("playtest-win.png");
+        }
+
+        /// <summary>A simple player: builds a set order of towers on the best spots, then spends spare gold on upgrades.</summary>
+        class Bot
+        {
+            readonly GameManager gm;
+            readonly List<Vector2Int> spots;
+            int spot;
+            public readonly List<Tower> Towers = new List<Tower>();
+            // Indexes into the level's tower list: 0 Archer, 1 Cannon, 2 Sniper, 3 Trebuchet, 4 Wizard.
+            static readonly int[] BuildOrder = { 0, 0, 1, 0, 2, 4, 1, 3, 2, 4, 0, 3, 1, 2, 4, 3 };
+            static readonly MagicElement[] WizardSchools = { MagicElement.Lightning, MagicElement.Fire, MagicElement.Water };
+            int wizards;
+
+            public Bot(GameManager gm)
+            {
+                this.gm = gm;
+                spots = BestBuildSpots(gm);
+            }
+
+            public void Spend()
+            {
+                for (int guard = 0; guard < 100; guard++)
+                {
+                    if (spot < BuildOrder.Length && spot < spots.Count)
+                    {
+                        var data = gm.Level.towers[BuildOrder[spot]];
+                        if (gm.CanAfford(data.cost))
+                        {
+                            var t = gm.Build.TryPlace(data, spots[spot]);
+                            Assert.IsNotNull(t, $"Could not place {data.displayName} at {spots[spot]}");
+                            Towers.Add(t);
+                            spot++;
+                            continue;
+                        }
+                        // Save up for the next tower until there are a few towers down.
+                        if (Towers.Count < 6) return;
+                    }
+                    if (!UpgradeCheapest()) return;
+                }
+            }
+
+            bool UpgradeCheapest()
+            {
+                // Wizards first unlock their school; then the cheapest upgrade anywhere.
+                foreach (var w in Towers.Where(t => t.Data.hasElements))
+                {
+                    var school = WizardSchools[Towers.Where(t => t.Data.hasElements).ToList().IndexOf(w) % WizardSchools.Length];
+                    if (w.ElementLevel(school) < w.Data.elementMaxLevel && w.ElementLevel(school) <= w.Level / 2)
+                    {
+                        if (!gm.CanAfford(w.ElementUpgradeCost(school))) return false;
+                        gm.Build.SelectTower(w);
+                        gm.Build.UpgradeSelectedElement(school);
+                        return true;
+                    }
+                }
+                var best = Towers.Where(t => t.CanUpgrade).OrderBy(t => t.UpgradeCost).FirstOrDefault();
+                if (best == null || !gm.CanAfford(best.UpgradeCost)) return false;
+                gm.Build.SelectTower(best);
+                gm.Build.UpgradeSelected();
+                gm.Build.ClearSelection();
+                return true;
+            }
         }
 
         [UnityTest]
@@ -295,7 +375,7 @@ namespace MonsterAttackTD.Tests
         }
 
         /// <summary>Buildable cells sorted by how many path tiles an Archer there would cover.</summary>
-        static List<Vector2Int> BestBuildSpots(GameManager gm)
+        internal static List<Vector2Int> BestBuildSpots(GameManager gm)
         {
             var map = gm.Map;
             var pathCells = new List<Vector2Int>();
@@ -315,7 +395,7 @@ namespace MonsterAttackTD.Tests
         }
 
         /// <summary>Renders the game camera and the HUD to a PNG in the project's Logs folder (not committed).</summary>
-        static void TakeScreenshot(string fileName)
+        internal static void TakeScreenshot(string fileName)
         {
             const int w = 1920, h = 1080;
             var cam = Camera.main;

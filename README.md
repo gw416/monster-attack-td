@@ -9,8 +9,14 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 - **Reward:** every kill pays gold, and clearing a wave pays a bonus.
 - **Win or lose:** clear all the waves to save the city. Let too many monsters through and it falls.
 
-**Towers:** Archer (cheap all-rounder), Cannon (splash damage), Frost (slows enemies), Ballista (heavy single-target).
-**Monsters:** Grunt, Runner (fast), Swarmling (comes in packs), Brute (tank), plus a boss on the final wave.
+**Towers:**
+- **Archer** – cheap all-rounder
+- **Cannon** – splash damage for groups
+- **Sniper** – very long range, heavy hits, very slow
+- **Trebuchet** – hurls a boulder that rolls in a straight line and hits every monster on its path
+- **Wizard** – unlock and level up three schools of magic, each with its own upgrade track: **Fire** (big single-target damage), **Lightning** (jumps from monster to nearby monster) and **Water** (leaves a puddle for 4 seconds that slows monsters walking through it)
+
+**Monsters:** Grunt, Runner (fast), a **Golem** mini boss on waves 5, 10 and 15 (tougher each time), and the **Monster King**, who marches on the city alone after wave 15. If he reaches it, the city falls.
 
 ## Tech
 
@@ -24,26 +30,27 @@ A 2D top-down tower defense game built in Unity. Waves of monsters march along a
 
 ## Status
 
-First playable prototype: one map, Archer and Cannon towers, Grunt and Runner monsters, five waves. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
+Playable prototype: one map, five towers with five upgrades each, 15 waves with Golem mini bosses, and a final boss. All art is drawn in code from simple shapes; any tower or monster can use a real sprite instead by setting its Sprite field in `Assets/Data`.
 
 ## Getting started
 
 1. Clone this repo.
 2. In Unity Hub, choose **Add > Add project from disk** and pick this folder. It uses Unity **6000.0.29f1** (Unity 6 LTS); add the WebGL Build Support module for browser builds.
-3. Open `Assets/Scenes/Main.unity` and press Play. The title screen comes first; press Play or Enter.
+3. Open `Assets/Scenes/Main.unity` and press Play. The title screen comes first; press Play or Enter. **Towers & Monsters** (on the title and pause screens) lists every tower and monster with its stats.
 
 ## Controls
 
 | Action | Mouse | Key |
 | --- | --- | --- |
-| Pick a tower | Click it in the bottom bar | 1, 2 |
+| Pick a tower | Click it in the bottom bar | 1 to 5 |
 | Place it | Click a grass tile (hold Shift to place several) | |
 | Cancel | Right-click | Esc |
 | Select a tower | Click it | |
 | Change its target (First, Last, Strongest) | Target button | T (Shift+T goes back) |
-| Upgrade it (2 levels, +50% damage each) | Upgrade button | U |
+| Upgrade it (5 upgrades, each +40% damage and a 1-tile-wider range; costs rise each level) | Upgrade button | U |
+| Wizard magic: unlock, level up or switch Fire / Lightning / Water | Magic panel above the tower bar | |
 | Sell it (70% refund) | Sell button | |
-| Start the next wave | Start Wave | Space |
+| Start the next wave (or face the boss early) | Start Wave | Space |
 | Speed 1x / 2x | 1x button | F |
 | Pause | Pause button | P |
 | Mute sound | Sound button | M |

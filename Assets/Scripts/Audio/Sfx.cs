@@ -7,7 +7,8 @@ namespace MonsterAttackTD
     {
         ArrowShot, CannonShot, Hit, Explosion, MonsterDie, CityHit,
         Build, Upgrade, Sell, Denied, Click,
-        WaveStart, WaveClear, Win, Lose
+        WaveStart, WaveClear, Win, Lose,
+        SniperShot, BoulderThrow, MagicCast, FireCast, Zap, Splash, BossWarning
     }
 
     /// <summary>
@@ -62,6 +63,13 @@ namespace MonsterAttackTD
                 { Sound.WaveClear, (0.6f, 0.3f, 0f) },
                 { Sound.Win, (0.7f, 1f, 0f) },
                 { Sound.Lose, (0.7f, 1f, 0f) },
+                { Sound.SniperShot, (0.55f, 0.05f, 0.05f) },
+                { Sound.BoulderThrow, (0.55f, 0.08f, 0.08f) },
+                { Sound.MagicCast, (0.4f, 0.05f, 0.1f) },
+                { Sound.FireCast, (0.45f, 0.05f, 0.1f) },
+                { Sound.Zap, (0.45f, 0.05f, 0.1f) },
+                { Sound.Splash, (0.4f, 0.08f, 0.15f) },
+                { Sound.BossWarning, (0.85f, 1f, 0f) },
             };
 
         /// <summary>Creates the player once per scene; called by the GameManager.</summary>

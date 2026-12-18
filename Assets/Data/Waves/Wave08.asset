@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82611cbafc9a34718b22e9c8847fe0ca, type: 3}
+  m_Name: Wave08
+  m_EditorClassIdentifier: 
+  announcement: Runners! Lots of them.
+  groups:
+  - monster: {fileID: 11400000, guid: 1c7262c1b71134f6b8a7d599db167288, type: 2}
+    count: 20
+    spacing: 0.35
+    delayBefore: 0

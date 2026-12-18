@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Runner
   m_EditorClassIdentifier: 
   displayName: Runner
+  description: 'Twice as fast as a Grunt but fragile. Catches up with the pack.'
   health: 25
   speed: 2
   goldOnKill: 6
