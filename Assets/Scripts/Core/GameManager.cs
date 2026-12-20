@@ -71,6 +71,8 @@ namespace MonsterAttackTD
             Map = new GameObject("Map").AddComponent<MapGrid>();
             Map.Build(level, Layout);
             Build = gameObject.AddComponent<BuildController>();
+            var cam = Camera.main;
+            if (cam != null && cam.GetComponent<CameraFit>() == null) cam.gameObject.AddComponent<CameraFit>();
             new GameObject("HUD").AddComponent<Hud>();
         }
 

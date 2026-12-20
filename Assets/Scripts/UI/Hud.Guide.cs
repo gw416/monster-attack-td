@@ -49,7 +49,7 @@ namespace MonsterAttackTD
                 MonsterCard(box, monsters[i], RowX(col, inRow, monsterW), monstersTop - 30 - row * (monsterH + 10), monsterW - 14, monsterH, towers.Count + i);
             }
 
-            var back = MakeButton("Back", box, "Back  [Esc]", 28, CloseGuide, out _);
+            var back = MakeButton("Back", box, "Back" + Key("Esc"), 28, CloseGuide, out _);
             Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(260, 64));
             guidePanel.SetActive(false);
         }
