@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -6,7 +7,7 @@ using UnityEngine.InputSystem;
 namespace MonsterAttackTD
 {
     /// <summary>
-    /// Mouse and keyboard controls: pick a tower, place it, select and sell placed towers,
+    /// Mouse, touch and keyboard controls: pick a tower, place it, select and sell placed towers,
     /// plus the Start Wave, speed and pause shortcuts.
     /// </summary>
     public class BuildController : MonoBehaviour
@@ -62,23 +63,30 @@ namespace MonsterAttackTD
                 return;
             }
 
-            var mouse = Mouse.current;
-            if (mouse == null || cam == null)
+            // Pointer covers the mouse, touchscreens and pens, so taps on a phone work like clicks.
+            var pointer = Pointer.current;
+            if (pointer == null || cam == null)
             {
                 ShowSelectedRange();
                 return;
             }
 
-            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            Vector3 world = cam.ScreenToWorldPoint(mouse.position.ReadValue());
+            Vector2 screen = pointer.position.ReadValue();
+            bool touch = pointer is Touchscreen;
+            bool pressed = pointer.press.wasPressedThisFrame;
+            bool overUI = IsOverUI(screen);
+            Vector3 world = cam.ScreenToWorldPoint(screen);
             world.z = 0f;
             bool onMap = gm.Map.WorldToCell(world, out Vector2Int cell) && !overUI;
 
+            // A finger can't hover: only show the tile marker while it is on the screen.
+            if (touch && !pointer.press.isPressed && !pointer.press.wasReleasedThisFrame) onMap = false;
             UpdatePreviews(onMap, cell);
 
-            if (mouse.rightButton.wasPressedThisFrame) ClearSelection();
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame) ClearSelection();
 
-            if (mouse.leftButton.wasPressedThisFrame && !overUI)
+            if (pressed && !overUI)
             {
                 if (Placing != null)
                 {
@@ -95,6 +103,21 @@ namespace MonsterAttackTD
                     SelectTower(onMap ? gm.Map.GetTower(cell) : null);
                 }
             }
+        }
+
+        static readonly List<RaycastResult> uiHits = new List<RaycastResult>();
+
+        /// <summary>
+        /// True if a HUD element is under this screen point. Asks the UI directly instead of using
+        /// IsPointerOverGameObject, which lags a frame behind on the frame a finger touches down.
+        /// </summary>
+        static bool IsOverUI(Vector2 screen)
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            uiHits.Clear();
+            es.RaycastAll(new PointerEventData(es) { position = screen }, uiHits);
+            return uiHits.Count > 0;
         }
 
         void HandleKeyboard()

@@ -32,6 +32,9 @@ namespace MonsterAttackTD.EditorTools
             // The game is laid out for 16:9; the default page canvas is 960x600.
             PlayerSettings.defaultWebScreenWidth = 1280;
             PlayerSettings.defaultWebScreenHeight = 720;
+            // Assets/WebGLTemplates/MonsterAttack: fits the canvas to the window on desktop, and on
+            // phones fills the screen, asks for landscape, and stops the page scrolling or zooming.
+            PlayerSettings.WebGL.template = "PROJECT:MonsterAttack";
 
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -41,22 +44,8 @@ namespace MonsterAttackTD.EditorTools
                 target = BuildTarget.WebGL,
                 options = BuildOptions.None
             });
-            if (report.summary.result == BuildResult.Succeeded) FitPageToWindow(path);
             Debug.Log($"[WebBuild] {report.summary.result}: {report.summary.totalSize / (1024f * 1024f):0.0} MB at {path}, {report.summary.totalErrors} errors");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
-        }
-
-        /// <summary>Makes the game canvas shrink to fit smaller windows, keeping 16:9.</summary>
-        static void FitPageToWindow(string path)
-        {
-            string file = System.IO.Path.Combine(path, "index.html");
-            if (!System.IO.File.Exists(file)) return;
-            string html = System.IO.File.ReadAllText(file);
-            html = html.Replace("canvas.style.width = \"1280px\";",
-                "canvas.style.width = \"min(1280px, 96vw, calc((100vh - 80px) * 16 / 9))\";");
-            html = html.Replace("canvas.style.height = \"720px\";",
-                "canvas.style.height = \"auto\"; canvas.style.aspectRatio = \"16 / 9\";");
-            System.IO.File.WriteAllText(file, html);
         }
     }
 }

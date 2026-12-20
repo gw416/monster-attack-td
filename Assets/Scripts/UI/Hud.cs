@@ -18,6 +18,12 @@ namespace MonsterAttackTD
         static readonly Color GoldColor = new Color(1f, 0.84f, 0.3f);
         static readonly Color LivesColor = new Color(1f, 0.45f, 0.45f);
 
+        /// <summary>True on phones and tablets (including the web build there), which have no keyboard to press.</summary>
+        static bool TouchOnly => Application.isMobilePlatform;
+
+        /// <summary>A keyboard shortcut for a button label, such as "  [M]"; blank on touch screens.</summary>
+        static string Key(string key) => TouchOnly ? "" : $"  [{key}]";
+
         public Canvas Canvas { get; private set; }
 
         GameManager gm;
@@ -129,13 +135,13 @@ namespace MonsterAttackTD
                 return;
             }
 
-            muteLabel.text = Sfx.Muted ? "Muted  [M]" : "Sound  [M]";
+            muteLabel.text = Sfx.Muted ? "Muted" + Key("M") : "Sound" + Key("M");
             muteButton.image.color = Sfx.Muted ? new Color(0.45f, 0.2f, 0.2f) : ButtonColor;
 
             goldText.text = $"Gold  {gm.Gold}";
             livesText.text = $"Lives  {gm.Lives}<size=22><color=#FF8F8F80>/{gm.StartingLives}</color></size>";
-            repairLabel.text = gm.Lives >= gm.StartingLives ? "Repair City  [R]\n<size=16><color=#FFFFFF99>city at full health</color></size>"
-                : $"Repair  +{Mathf.Min(gm.Level.repairLives, gm.StartingLives - gm.Lives)} ♥  [R]\n<size=17><color=#FFD54D>{gm.Level.repairCost} gold</color></size>";
+            repairLabel.text = gm.Lives >= gm.StartingLives ? "Repair City" + Key("R") + "\n<size=16><color=#FFFFFF99>city at full health</color></size>"
+                : $"Repair  +{Mathf.Min(gm.Level.repairLives, gm.StartingLives - gm.Lives)} ♥{Key("R")}\n<size=17><color=#FFD54D>{gm.Level.repairCost} gold</color></size>";
             repairButton.interactable = gm.CanRepairCity;
             waveText.text = gm.IsBossWave ? "<color=#FF6060>FINAL BOSS</color>" : $"Wave {Mathf.Max(gm.WaveNumber, 0)} of {gm.TotalWaves}";
             phaseText.text = gm.IsBossWave ? "Stop the Monster King!"
@@ -143,16 +149,16 @@ namespace MonsterAttackTD
                 : gm.State == GameState.Fighting ? "Monsters incoming!"
                 : gm.State == GameState.Building ? (gm.WaveNumber == 0 ? "Build your defenses" : "Build phase")
                 : "";
-            startWaveLabel.text = gm.BossIncoming ? "Face the Boss  [Space]" : "Start Wave  [Space]";
+            startWaveLabel.text = gm.BossIncoming ? "Face the Boss" + Key("Space") : "Start Wave" + Key("Space");
             UpdateBossUI();
 
             startWaveButton.interactable = gm.CanStartWave && !gm.Paused;
-            fastLabel.text = gm.FastForward ? "2x  [F]" : "1x  [F]";
+            fastLabel.text = gm.FastForward ? "2x" + Key("F") : "1x" + Key("F");
             fastButton.image.color = gm.FastForward ? AccentColor : ButtonColor;
 
             foreach (var (label, data, index) in towerLabels)
                 label.text = gm.IsUnlocked(data)
-                    ? $"{data.displayName}  [{index + 1}]\n<color=#FFD54D>{data.cost} gold</color>"
+                    ? $"{data.displayName}{Key((index + 1).ToString())}\n<color=#FFD54D>{data.cost} gold</color>"
                     : $"{data.displayName}\n<color=#FF9A8A>Unlocks wave {data.unlockWave}</color>";
             foreach (var (button, image, data) in towerButtons)
             {
@@ -189,12 +195,12 @@ namespace MonsterAttackTD
                 if (sel.CanUpgrade)
                 {
                     float next = sel.Data.DamageAt(sel.Level + 1) * (sel.Damage / Mathf.Max(0.0001f, sel.BaseDamage));
-                    upgradeLabel.text = $"Upgrade  [U]\n<size=20><color=#FFD54D>{sel.UpgradeCost} gold</color>  dmg {next:0.#}</size>";
+                    upgradeLabel.text = $"Upgrade{Key("U")}\n<size=20><color=#FFD54D>{sel.UpgradeCost} gold</color>  dmg {next:0.#}</size>";
                 }
                 else upgradeLabel.text = "Max level";
                 upgradeButton.interactable = gm.Build.CanUpgradeSelected;
                 sellLabel.text = $"Sell  +{gm.Build.SellValue(sel)}";
-                targetLabel.text = $"<size=18>TARGET  [T]</size>\n{sel.Targeting}";
+                targetLabel.text = $"<size=18>TARGET{Key("T")}</size>\n{sel.Targeting}";
             }
             UpdateElementPanel(sel);
 
@@ -250,11 +256,11 @@ namespace MonsterAttackTD
             phaseText = Label("Phase", bar, 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.7f));
             Place(phaseText.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(500, -14));
 
-            pauseButton = MakeButton("Pause", bar, "Menu  [P]", 24, () => gm.TogglePause(), out _);
+            pauseButton = MakeButton("Pause", bar, "Menu" + Key("P"), 24, () => gm.TogglePause(), out _);
             Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(170, 56));
-            fastButton = MakeButton("Speed", bar, "1x  [F]", 24, () => gm.ToggleFastForward(), out fastLabel);
+            fastButton = MakeButton("Speed", bar, "1x" + Key("F"), 24, () => gm.ToggleFastForward(), out fastLabel);
             Place(fastButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-210, 0), new Vector2(150, 56));
-            muteButton = MakeButton("Mute", bar, "Sound  [M]", 24, () => Sfx.Muted = !Sfx.Muted, out muteLabel);
+            muteButton = MakeButton("Mute", bar, "Sound" + Key("M"), 24, () => Sfx.Muted = !Sfx.Muted, out muteLabel);
             Place(muteButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-376, 0), new Vector2(170, 56));
             topBar = bar.gameObject;
         }
@@ -283,7 +289,7 @@ namespace MonsterAttackTD
                 x += 58 + 190 + 16;
             }
 
-            startWaveButton = MakeButton("Start Wave", bar, "Start Wave  [Space]", 30, () => gm.StartWave(), out startWaveLabel);
+            startWaveButton = MakeButton("Start Wave", bar, "Start Wave" + Key("Space"), 30, () => gm.StartWave(), out startWaveLabel);
             startWaveButton.image.color = new Color(0.2f, 0.55f, 0.3f);
             Place(startWaveButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(340, 76));
         }
@@ -365,7 +371,7 @@ namespace MonsterAttackTD
             var title = Label("Title", overlay, 72, TextAnchor.MiddleCenter, Color.white);
             title.text = "Paused";
             Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(800, 100));
-            var resume = MakeButton("Resume", overlay, "Resume  [P]", 32, () => gm.SetPaused(false), out _);
+            var resume = MakeButton("Resume", overlay, "Resume" + Key("P"), 32, () => gm.SetPaused(false), out _);
             resume.image.color = new Color(0.2f, 0.55f, 0.3f);
             Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(340, 76));
             var guide = MakeButton("Towers And Monsters", overlay, "Towers & Monsters", 28, OpenGuide, out _);
@@ -589,7 +595,7 @@ namespace MonsterAttackTD
             }
 
             var hint = Label("Hint", overlay, 22, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
-            hint.text = "Press Enter to play";
+            hint.text = TouchOnly ? "" : "Press Enter to play";
             Place(hint.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(600, 40));
 
             BuildHowTo(overlay);
@@ -608,19 +614,20 @@ namespace MonsterAttackTD
             var body = Label("Body", box, 25, TextAnchor.UpperLeft, Color.white);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.lineSpacing = 1.15f;
+            string click = TouchOnly ? "tap" : "click";
             body.text =
                 "Monsters leave the cave and march along the path to <b>your city</b>. Each one that gets in costs lives. Lose them all and the city falls.\n\n" +
-                "• <b>Build:</b> pick a tower in the bottom bar (or press 1 to 5) and click a grass tile.\n" +
-                "• <b>Fight:</b> press <b>Start Wave</b> (Space). Towers fire on their own.\n" +
+                $"• <b>Build:</b> pick a tower in the bottom bar{(TouchOnly ? "" : " (or press 1 to 5)")} and {click} a grass tile.\n" +
+                $"• <b>Fight:</b> press <b>Start Wave</b>{(TouchOnly ? "" : " (Space)")}. Towers fire on their own.\n" +
                 "• <b>Earn:</b> every kill pays gold, and clearing a wave pays a bonus.\n" +
-                "• <b>Improve:</b> click a tower to <b>upgrade</b> it up to 5 times (U; hover to preview), change its <b>target</b> (T), or <b>sell</b> it.\n" +
-                "• <b>Repair:</b> 500 gold rebuilds 5 lives of your city (R).\n\n" +
+                $"• <b>Improve:</b> {click} a tower to <b>upgrade</b> it up to 5 times{(TouchOnly ? "" : " (U; hover to preview)")}, change its <b>target</b>{(TouchOnly ? "" : " (T)")}, or <b>sell</b> it.\n" +
+                $"• <b>Repair:</b> 500 gold rebuilds 5 lives of your city{(TouchOnly ? "" : " (R)")}.\n\n" +
                 "<color=#E2B86A>Archer</color> steady shots.  <color=#9AA0AA>Cannon</color> hits groups.  <color=#7BC67B>Sniper</color> long range, slow, heavy.\n" +
                 "<color=#C8A070>Trebuchet</color> boulders roll through every monster in a line.\n" +
                 "<color=#B08CFF>Wizard</color> pick one school for good: Fire (burning ground), Lightning (chains) or Water (slowing puddles).\n" +
                 "Sniper and Trebuchet unlock at wave 5, the Wizard at wave 10.\n\n" +
                 "<b>Watch out for:</b> Grunts, Runners, Swarmlings, armoured Brutes, flying Bats, Healers, Golems (waves 5, 10, 15 and 20) that break into Little and Tiny Golems, and, after wave 20, the <color=#FF6060>Monster King</color>.\n\n" +
-                "P pauses, F toggles 2x speed, M mutes. See <b>Towers & Monsters</b> for every stat.";
+                (TouchOnly ? "Menu pauses, 1x/2x changes speed, Sound mutes." : "P pauses, F toggles 2x speed, M mutes.") + " See <b>Towers & Monsters</b> for every stat.";
             Place(body.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(-100, -240));
 
             var back = MakeButton("Back", box, "Back", 30, () => howToPanel.SetActive(false), out _);

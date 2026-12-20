@@ -99,9 +99,9 @@ namespace MonsterAttackTD
                 Place(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             }
 
-            var back = MakeButton("Back", box, "Back  [Esc]", 28, CloseNewGame, out _);
+            var back = MakeButton("Back", box, "Back" + Key("Esc"), 28, CloseNewGame, out _);
             Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-200, 40), new Vector2(260, 76));
-            var start = MakeButton("Start", box, "START  [Enter]", 36, StartChosenGame, out _);
+            var start = MakeButton("Start", box, "START" + Key("Enter"), 36, StartChosenGame, out _);
             start.image.color = new Color(0.2f, 0.6f, 0.3f);
             Place(start.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 40), new Vector2(340, 76));
             newGamePanel.SetActive(false);
