@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -35,6 +36,10 @@ namespace MonsterAttackTD
         Button startWaveButton, fastButton, pauseButton;
         Text fastLabel;
         readonly List<(Button button, Image image, TowerData data)> towerButtons = new List<(Button, Image, TowerData)>();
+        const int IconPixels = 256;
+        GameObject iconStudio;
+        readonly List<(RawImage image, RenderTexture film)> iconShots = new List<(RawImage, RenderTexture)>();
+        readonly List<Texture2D> iconTextures = new List<Texture2D>();
         readonly List<(Text label, TowerData data, int index)> towerLabels = new List<(Text, TowerData, int)>();
 
         GameObject selectedPanel;
@@ -100,6 +105,7 @@ namespace MonsterAttackTD
         void OnDestroy()
         {
             ReleaseGuide();
+            ReleaseIcons();
             if (gm != null)
             {
                 gm.Announce -= ShowToast;
@@ -279,19 +285,88 @@ namespace MonsterAttackTD
                 var rt = button.GetComponent<RectTransform>();
                 Place(rt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x + 58, 0), new Vector2(190, 76));
 
-                // Little coloured swatch so the button matches the tower on the map.
-                var swatch = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
-                swatch.transform.SetParent(rt, false);
-                swatch.GetComponent<Image>().color = data.topColor;
-                Place(swatch.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(44, 44));
+                TowerIcon(rt, data);
 
                 towerButtons.Add((button, button.image, data));
                 x += 58 + 190 + 16;
             }
 
+            StartCoroutine(DevelopIcons());
+
             startWaveButton = MakeButton("Start Wave", bar, "Start Wave" + Key("Space"), 30, () => gm.StartWave(), out startWaveLabel);
             startWaveButton.image.color = new Color(0.2f, 0.55f, 0.3f);
             Place(startWaveButton.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(340, 76));
+        }
+
+        /// <summary>
+        /// The picture beside a tower button: the same drawing the tower has on the map, filmed
+        /// into a texture as the game starts, so a change to a tower's art changes its icon too.
+        /// </summary>
+        void TowerIcon(RectTransform button, TowerData data)
+        {
+            var film = new RenderTexture(IconPixels, IconPixels, 16) { name = $"{data.displayName} Icon Film" };
+            if (iconStudio == null) iconStudio = new GameObject("Icon Studio");
+            Vector3 spot = StudioOrigin + new Vector3(iconShots.Count * 6f, 100f); // clear of the guide's portraits
+            var subject = new GameObject(data.displayName).transform;
+            subject.SetParent(iconStudio.transform, false);
+            subject.position = spot;
+            TowerVisual.Create(subject, data);
+            StudioCamera(iconStudio.transform, spot, 0.58f, film);
+
+            // Part of the button, so clicking the picture picks the tower too.
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(RawImage));
+            icon.transform.SetParent(button, false);
+            var image = icon.GetComponent<RawImage>();
+            image.enabled = false; // until the picture is ready, a frame or two from now
+            iconShots.Add((image, film));
+            Place(icon.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(-5, 0), new Vector2(64, 64));
+        }
+
+        /// <summary>
+        /// Lets the icon cameras film during a normal frame, keeps a copy of each picture, then
+        /// clears the studio away. The film itself goes blank once its camera is gone.
+        /// </summary>
+        IEnumerator DevelopIcons()
+        {
+            yield return null;
+            yield return null;
+            var active = RenderTexture.active;
+            foreach (var (image, film) in iconShots)
+            {
+                // Drawn much smaller than it is filmed, so it needs mipmaps to shrink smoothly.
+                var picture = new Texture2D(IconPixels, IconPixels, TextureFormat.RGB24, true)
+                {
+                    name = film.name,
+                    filterMode = FilterMode.Trilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                RenderTexture.active = film;
+                picture.ReadPixels(new Rect(0, 0, IconPixels, IconPixels), 0, 0);
+                picture.Apply(true);
+                iconTextures.Add(picture);
+                image.texture = picture;
+                image.enabled = true;
+            }
+            RenderTexture.active = active;
+            Destroy(iconStudio);
+            ReleaseFilm();
+        }
+
+        void ReleaseFilm()
+        {
+            foreach (var (_, film) in iconShots)
+            {
+                film.Release();
+                Destroy(film);
+            }
+            iconShots.Clear();
+        }
+
+        void ReleaseIcons()
+        {
+            ReleaseFilm();
+            foreach (var t in iconTextures) Destroy(t);
+            iconTextures.Clear();
         }
 
         void BuildSelectedPanel()

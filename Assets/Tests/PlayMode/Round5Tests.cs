@@ -98,6 +98,27 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
+        public IEnumerator TowerIcons_ShowThePlacedTowers()
+        {
+            gm.AddGold(10000);
+            gm.SkipToWave(10);
+            var spots = PlaythroughTests.BestBuildSpots(gm);
+            for (int i = 0; i < gm.Level.towers.Count; i++)
+                Assert.IsNotNull(gm.Build.TryPlace(gm.Level.towers[i], spots[i]));
+            yield return new WaitForSeconds(0.6f); // let the build effects fade
+
+            foreach (var data in gm.Level.towers)
+            {
+                var icon = GameObject.Find($"Bottom Bar/{data.displayName}/Icon");
+                Assert.IsNotNull(icon, $"{data.displayName} has an icon");
+                var texture = (Texture2D)icon.GetComponent<UnityEngine.UI.RawImage>().texture;
+                int colours = texture.GetPixels32().Select(c => (c.r >> 4, c.g >> 4, c.b >> 4)).Distinct().Count();
+                Assert.Greater(colours, 10, $"{data.displayName}'s icon is a drawing, not a flat colour");
+            }
+            PlaythroughTests.TakeScreenshot("playtest-icons.png");
+        }
+
+        [UnityTest]
         public IEnumerator Lineup_Screenshot()
         {
             // Every monster in a row on the path, for a look at the art.
