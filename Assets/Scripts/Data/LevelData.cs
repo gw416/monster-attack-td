@@ -27,6 +27,8 @@ namespace MonsterAttackTD
         public bool bossSummons;
         [Tooltip("How much tougher monsters get each wave on this difficulty. Below 0 uses the level's own value.")]
         public float healthGrowthPerWave = -1f;
+        [Tooltip("Extra health for the final boss on this difficulty (1.75 = 75% more), on top of the last wave's scaling.")]
+        [Min(0.1f)] public float bossHealthMultiplier = 1f;
     }
 
     /// <summary>A map, its path, its economy and its waves.</summary>

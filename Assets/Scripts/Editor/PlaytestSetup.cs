@@ -90,6 +90,7 @@ namespace MonsterAttackTD.EditorTools
             ApplyRound7(level);
             ApplyRound8(level);
             ApplyRound9(level);
+            ApplyRound10(level);
 
             // Save first: creating a new scene unloads unsaved in-memory assets.
             AssetDatabase.SaveAssets();
@@ -431,6 +432,15 @@ namespace MonsterAttackTD.EditorTools
                 EditorUtility.SetDirty(level.waves[0]);
             }
             level.contentVersion = 9;
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Round 10: the Monster King has 75% more health on Normal and Hard; Easy is unchanged.</summary>
+        static void ApplyRound10(LevelData level)
+        {
+            if (level.contentVersion >= 10) return;
+            foreach (var d in level.difficulties) d.bossHealthMultiplier = d.name == "Easy" ? 1f : 1.75f;
+            level.contentVersion = 10;
             EditorUtility.SetDirty(level);
         }
 

@@ -336,6 +336,27 @@ namespace MonsterAttackTD.Tests
         }
 
         [UnityTest]
+        public IEnumerator FinalBoss_HealthPerDifficulty()
+        {
+            for (int i = 0; i < gm.Level.difficulties.Count; i++)
+            {
+                gm.StartNewGame(1, i);
+                yield return null;
+                yield return null;
+                gm = GameManager.Instance;
+                gm.StartBossWaveForTest();
+                yield return null;
+                var king = Monster.Active.Single(m => m.Data.isBoss);
+                Debug.Log($"[Round3] Monster King on {gm.Difficulty.name}: {king.MaxHealth:0} health");
+                float before = king.Data.health * gm.HealthMultiplier(gm.TotalWaves);
+                float expected = gm.Difficulty.name == "Easy" ? before : before * 1.75f;
+                Assert.AreEqual(expected, king.MaxHealth, 1f, gm.Difficulty.name);
+            }
+            GameManager.DifficultyChoice = -1;
+            GameManager.LayoutChoice = -1;
+        }
+
+        [UnityTest]
         public IEnumerator Golem_SplitsOnWaves10And15Only()
         {
             int SplitFor(int wave) => gm.Level.waves[wave - 1].groups.Where(g => g.monster.displayName == "Golem").Select(g => g.splitCount).Single();
