@@ -60,8 +60,8 @@ namespace MonsterAttackTD
         /// <summary>For tests and screenshots: show the upgrade preview as if Upgrade were hovered.</summary>
         public bool ForceUpgradePreview { get; set; }
         const string Up = "<color=#6CFF6C>▲</color>";
-        Button muteButton;
-        Text muteLabel;
+        Button muteButton, titleMuteButton;
+        Text muteLabel, titleMuteLabel;
         GameObject topBar, bottomBar;
         GameObject titleOverlay, howToPanel;
         GameObject elementPanel;
@@ -136,13 +136,14 @@ namespace MonsterAttackTD
                     else OpenNewGame();
                 }
                 if (NewGameOpen && kb != null && kb.escapeKey.wasPressedThisFrame) CloseNewGame();
+                if (kb != null && kb.mKey.wasPressedThisFrame) Sfx.Muted = !Sfx.Muted;
+                ShowMuted(titleMuteButton, titleMuteLabel);
                 selectedPanel.SetActive(false);
                 pauseOverlay.SetActive(false);
                 return;
             }
 
-            muteLabel.text = Sfx.Muted ? "Muted" + Key("M") : "Sound" + Key("M");
-            muteButton.image.color = Sfx.Muted ? new Color(0.45f, 0.2f, 0.2f) : ButtonColor;
+            ShowMuted(muteButton, muteLabel);
 
             goldText.text = $"Gold  {gm.Gold}";
             livesText.text = $"Lives  {gm.Lives}<size=22><color=#FF8F8F80>/{gm.StartingLives}</color></size>";
@@ -623,6 +624,12 @@ namespace MonsterAttackTD
 
         // ---------- Title screen ----------
 
+        void ShowMuted(Button button, Text label)
+        {
+            label.text = (Sfx.Muted ? "Muted" : "Sound") + Key("M");
+            button.image.color = Sfx.Muted ? new Color(0.45f, 0.2f, 0.2f) : ButtonColor;
+        }
+
         void BuildTitle()
         {
             var overlay = Panel("Title Screen", transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.03f, 0.04f, 0.06f, 0.6f));
@@ -673,9 +680,16 @@ namespace MonsterAttackTD
             hint.text = TouchOnly ? "" : "Press Enter to play";
             Place(hint.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(600, 40));
 
+            titleMuteButton = MakeButton("Title Sound", overlay, "Sound" + Key("M"), 24, () => Sfx.Muted = !Sfx.Muted, out titleMuteLabel);
+            Place(titleMuteButton.GetComponent<RectTransform>(), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(170, 56));
+
             BuildHowTo(overlay);
             titleOverlay.SetActive(gm.AtTitle);
-            if (gm.AtTitle) parade = TitleParade.Begin(gm);
+            if (gm.AtTitle)
+            {
+                parade = TitleParade.Begin(gm);
+                TitleMusic.Ensure();
+            }
         }
 
         void BuildHowTo(Transform overlay)
