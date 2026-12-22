@@ -62,7 +62,7 @@ Playable prototype: one map with three path layouts and three difficulties, five
 
 ## Project layout
 
-- `Assets/Scripts` – game code (`Core`, `Gameplay`, `UI`, `Audio`, `Data`) and an editor tool under `Editor`. Sound effects are synthesised in code by `Audio/SoundSynth.cs`
+- `Assets/Scripts` – game code (`Core`, `Gameplay`, `UI`, `Audio`, `Data`) and an editor tool under `Editor`. Sound effects are synthesised in code by `Audio/SoundSynth.cs`, and the title music is an original tune rendered by `Editor/ThemeComposer.cs`
 - `Assets/Data` – tower, monster, wave and level assets. Tune the numbers here in the Inspector, no code changes needed
 - `Assets/Scenes/Main.unity` – the game scene
 - `Assets/Tests/PlayMode` – automated playthrough tests (Window > General > Test Runner)

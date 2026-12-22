@@ -179,9 +179,11 @@ namespace MonsterAttackTD
             IsBossWave = true;
             State = GameState.Fighting;
             Sfx.Play(Sound.WaveStart);
-            // The boss uses the last wave's health scaling.
-            StartCoroutine(SpawnWave(level.bossWave, HealthMultiplier(TotalWaves)));
+            StartCoroutine(SpawnWave(level.bossWave, BossHealthMultiplier));
         }
+
+        /// <summary>The final boss uses the last wave's health scaling, times the difficulty's boss setting.</summary>
+        public float BossHealthMultiplier => HealthMultiplier(TotalWaves) * Difficulty.bossHealthMultiplier;
 
         /// <summary>Monster health growth on the chosen difficulty.</summary>
         public float HealthGrowth => Difficulty.healthGrowthPerWave >= 0f ? Difficulty.healthGrowthPerWave : level.healthGrowthPerWave;
