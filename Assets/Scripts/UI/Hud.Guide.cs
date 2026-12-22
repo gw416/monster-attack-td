@@ -179,10 +179,15 @@ namespace MonsterAttackTD
             var texture = new RenderTexture(PortraitPixels, PortraitPixels, 16) { name = $"Portrait {slot}" };
             portraitTextures.Add(texture);
             image.texture = texture;
+            StudioCamera(studio.transform, spot + new Vector3(0f, halfHeight * 0.1f), halfHeight, texture);
+        }
 
+        /// <summary>A small camera that films one drawing, on a patch of grass, into a texture.</summary>
+        static void StudioCamera(Transform parent, Vector3 centre, float halfHeight, RenderTexture texture)
+        {
             var cam = new GameObject("Camera").AddComponent<Camera>();
-            cam.transform.SetParent(studio.transform, false);
-            cam.transform.position = spot + new Vector3(0f, halfHeight * 0.1f, -10f);
+            cam.transform.SetParent(parent, false);
+            cam.transform.position = centre + new Vector3(0f, 0f, -10f);
             cam.orthographic = true;
             cam.orthographicSize = halfHeight;
             cam.clearFlags = CameraClearFlags.SolidColor;
